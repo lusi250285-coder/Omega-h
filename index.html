@@ -1,336 +1,150 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl" id="htmlRoot">
-<head>
+<html lang="en" dir="ltr"><head><style>
+@font-face {
+  font-family: "Optimistic";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/OptimisticAI_VF_Optimized.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Optimistic Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/OptimisticMono_W_TextRegular.woff2") format("woff2");
+}
+:where(html) {
+  font-family: "Optimistic", system-ui, sans-serif;
+}
+:where(code, pre, kbd, samp) {
+  font-family: "Optimistic Mono", ui-monospace, monospace;
+}
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pyramid H Language</title>
+<meta name="description" content="Pyramid H Language — a constructive framework for studying primes without actual infinity. Build bridges at apex n.">
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>
-body{font-family:Arial;background:#0d1117;color:#c9d1d9;text-align:center;padding:20px}
-.container{max-width:650px;margin:auto;background:#161b22;padding:20px;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,0.3);position:relative}
-h1{color:#58a6ff}
-button{background:#238636;color:white;border:none;padding:10px 20px;font-size:16px;border-radius:5px;cursor:pointer;margin-top:15px}
-button:hover{background:#2ea043}
-button:disabled{background:#30363d;color:#8b949e;cursor:not-allowed}
-.export-btn{background:#1f6feb;margin-right:5px}
-.export-btn:hover{background:#388bfd}
-.lang-btn{position:absolute;top:15px;left:15px;background:#30363d;padding:5px 10px;font-size:12px;margin:0}
-#results,#goldbachResults,#twinResults{margin-top:15px;text-align:left;background:#0d1117;padding:15px;border-radius:5px;font-family:monospace;white-space:pre-wrap;max-height:250px;overflow-y:auto;border:1px solid #30363d}
-canvas{background:#0d1117;border-radius:8px;margin-top:15px;width:100%;border:1px solid #30363d}
-.theory-box, details, .why-box, .tool-box{margin-top:20px;text-align:right;background:#0d1117;padding:15px;border-radius:5px;font-family:Arial;border:1px solid #30363d;line-height:1.6}
-html[dir="ltr"] .theory-box, html[dir="ltr"] details, html[dir="ltr"] .why-box, html[dir="ltr"] .tool-box{text-align:left}
-summary{cursor:pointer;color:#58a6ff;font-weight:bold;font-size:1.1em;outline:none}
-.wp-section{margin-top:12px;border-top:1px solid #21262d;padding-top:10px}
-#progress-container{width:100%;background:#30363d;border-radius:5px;margin-top:15px;display:none;overflow:hidden;height:12px}
-#progress-bar{width:0%;height:100%;background:#238636;transition:width 0.2s}
-#progress-text{font-size:12px;color:#8b949e;margin-top:5px}
-input{background:#0d1117;color:#c9d1d9;border:1px solid #30363d;border-radius:4px;text-align:center;padding:8px;font-size:16px;width:140px}
+:root{color-scheme:dark}
+body{font-family:"Inter",system-ui,sans-serif;background:#090d14;color:#e6edf3;margin:0;min-height:100vh}
+.font-mono-code{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+.app-shell{background:linear-gradient(180deg,#111622 0%,#0e131d 100%);border:1px solid rgba(148,163,184,.14);box-shadow:0 24px 60px rgba(0,0,0,.65)}
+.terminal-box{background:#0a0e16;border:1px solid rgba(148,163,184,.16)}
+.btn-green{background:linear-gradient(180deg,#34a853 0%,#25853f 100%);box-shadow:0 6px 18px rgba(52,168,83,.28)}
+.btn-blue{background:linear-gradient(180deg,#2b82f6 0%,#1d64c9 100%);box-shadow:0 6px 18px rgba(43,130,246,.26)}
 </style>
 </head>
-<body>
-<div class="container">
-<button class="lang-btn" onclick="toggleLanguage()" id="langBtn">English</button>
-<h1 id="t-title">Pyramid H Language</h1>
-<p><strong id="t-subtitle">لغة هرم H:</strong> <span id="t-desc">إطار بنائي لدراسة الأعداد الأولية بلا لانهاية فعلية.</span></p>
-<p id="t-input-label">أدخل قمة الهرم (n):</p>
-<input type="number" id="apexInput" value="100" min="2" max="10000000">
-<br>
-<button onclick="runSimulation()" id="t-btn">شغل الهرم</button>
-<div id="progress-container"><div id="progress-bar"></div></div>
-<div id="progress-text"></div>
-<div id="results" style="text-align:left" dir="ltr">اضغط على الزر لعرض النتائج...</div>
-<button onclick="exportBridgesCSV()" class="export-btn" id="t-export-btn" style="display:none">📥 تحميل النتائج (CSV)</button>
-
-<h3 style="color:#58a6ff;margin-top:25px" id="t-chart-title">تطور عدد الجسور مع قمة الهرم</h3>
-<canvas id="chart" width="600" height="300"></canvas>
-<h3 style="color:#58a6ff;margin-top:25px" id="t-density-title">منحنى الكثافة - Density Curve</h3>
-<canvas id="densityChart" width="600" height="300"></canvas>
-<p style="font-size:12px;color:#8b949e">Density = Bridges / n : 20% → 0.58%</p>
-
-<div class="tool-box">
-<h3 style="color:#58a6ff;text-align:center">Goldbach Test / اختبار غولدباخ</h3>
-<p style="font-size:13px">كل جسر (n-d, n+d) هو تفكيك غولدباخ: (n-d)+(n+d)=2n</p>
-<p style="font-size:13px;text-align:left"><i>Every bridge (n-d, n+d) is a Goldbach partition: (n-d)+(n+d)=2n</i></p>
-<p>أدخل عدد زوجي:</p>
-<input type="number" id="goldbachInput" value="100" min="4" max="100000" step="2">
-<br>
-<button onclick="runGoldbach()">فحص غولدباخ / Check Goldbach</button>
-<div id="goldbachResults" dir="ltr">...</div>
-<button onclick="exportGoldbachCSV()" class="export-btn" id="t-export-gb" style="display:none">📥 تحميل تفكيكات غولدباخ (CSV)</button>
-</div>
-
-<div class="tool-box">
-<h3 style="color:#58a6ff;text-align:center">Twin Primes Explorer / مستكشف التوائم</h3>
-<p style="font-size:13px">التوائم (p, p+2) هي أصغر جسر بـ d=1</p>
-<p style="font-size:13px;text-align:left"><i>Twins (p, p+2) are the smallest bridge with d=1</i></p>
-<p>أدخل القمة n:</p>
-<input type="number" id="twinInput" value="100" min="3" max="100000">
-<br>
-<button onclick="runTwin()">ابحث عن التوائم / Find Twins</button>
-<div id="twinResults" dir="ltr">...</div>
-<button onclick="exportTwinCSV()" class="export-btn" id="t-export-tw" style="display:none">📥 تحميل التوائم (CSV)</button>
-</div>
-
-<div class="theory-box">
-<h3 style="color:#58a6ff;margin-top:0" id="t-theory-title">نظرية لغة هرم</h3>
-<p id="t-p1">1. البناء: H_{n+1} = H_n ∪ {n+1}</p>
-<p id="t-p2">2. اللانهاية الكامنة: ماكيناش لانهاية فعلية، كاينا غير القمة اللي وصلنا ليها دابا.</p>
-<p id="t-p3">3. الجسر: (n-d) و (n+d) بجوج أوليين.</p>
-<p id="t-p4">4. الكثافة: كلما كبرت القمة n، يزداد عدد الجسور وتتناقص الكثافة بنمط لوغاريتمي.</p>
-</div>
-<div class="why-box">
-<h3 style="color:#58a6ff;text-align:center">علاش لغة هرم H؟ / Why Pyramid H?</h3>
-<p><b>1. بلا لانهاية فعلية:</b> الرياضيات التقليدية كتفترض لانهاية فعلية، و هرم H كيرفضها. الواقع هو غير القمة (n) اللي بنيناها.</p>
-<p style="text-align:left"><i>1. No Actual Infinity: Traditional math assumes actual infinity. Pyramid H rejects it. Reality is only the apex (n) we built.</i></p>
-<p><b>2. كثافة محلية:</b> الكثافة = Bridges / n كتقاس خطوة بخطوة: 20% → 0.58%.</p>
-<p style="text-align:left"><i>2. Local Density: Density = Bridges / n measured step by step: 20% → 0.58%.</i></p>
-<p><b>3. خوارزمي بحت:</b> الحقيقة الرياضية هي ما يمكن بناؤه وحسابه عند القمة n.</p>
-<p style="text-align:left"><i>3. Pure Algorithmic: Math truth is what can be built and computed at apex n.</i></p>
-</div>
-<details>
-<summary id="wp-summary">📄 الورقة البحثية: تشريح الجسور الأولية (اضغط للقراءة)</summary>
-<div class="wp-section"><h4 style="color:#58a6ff;margin:5px 0" id="wp-s1-t">1. المقدمة</h4><p id="wp-s1-b">لغة هرم H هي إطار رياضي بنائي صُمم لدراسة توزيع الأعداد الأولية دون افتراض اللانهاية الفعلية.</p></div>
-<div class="wp-section"><h4 style="color:#58a6ff;margin:5px 0" id="wp-s2-t">2. التعريفات الرياضية</h4><p id="wp-s2-b">البناء: H_0 = {1}, H_{n+1} = H_n ∪ {n+1}. الجسر: (n-d, n+d) بجوج أوليين. و (n-d)+(n+d)=2n هو تفكيك غولدباخ.</p></div>
-<div class="wp-section"><h4 style="color:#58a6ff;margin:5px 0" id="wp-s3-t">3. النتائج التجريبية والكثافة</h4><p id="wp-s3-b">ترتفع الجسور من 2 عند H_10 إلى 70,730 عند H_10,000,000، و 291,400 عند H_50,000,000. الكثافة تنخفض من 20% إلى 0.58%.</p></div>
-<div class="wp-section"><h4 style="color:#58a6ff;margin:5px 0" id="wp-s4-t">4. الخلاصة</h4><p id="wp-s4-b">توفر لغة هرم H أساساً منتهياً وبنائياً وقابلاً للاختبار الحسابي لدراسة تماثل الأعداد الأولية و غولدباخ و التوائم.</p></div>
-</details>
-<p style="font-size:12px;color:#8b949e;margin-top:20px">Fadwa (2026) - Pyramid H Language</p>
-</div>
-<script>
-const translations = {
-  ar: {dir:"rtl",langBtn:"English",title:"Pyramid H Language",subtitle:"لغة هرم H:",desc:"إطار بنائي لدراسة الأعداد الأولية بلا لانهاية فعلية.",inputLabel:"أدخل قمة الهرم (n):",btnText:"شغل الهرم",defaultRes:"اضغط على الزر لعرض النتائج...",chartTitle:"تطور عدد الجسور مع قمة الهرم",densityTitle:"منحنى الكثافة - Density Curve",theoryTitle:"نظرية لغة هرم",p1:"1. البناء: H_{n+1} = H_n ∪ {n+1}",p2:"2. اللانهاية الكامنة: ماكيناش لانهاية فعلية، كاينا غير القمة اللي وصلنا ليها دابا.",p3:"3. الجسر: (n-d) و (n+d) بجوج أوليين.",p4:"4. الكثافة: كلما كبرت القمة n، يزداد عدد الجسور وتتناقص الكثافة بنمط لوغاريتمي.",wpSummary:"📄 الورقة البحثية: تشريح الجسور الأولية (اضغط للقراءة)",wpS1T:"1. المقدمة",wpS1B:"لغة هرم H هي إطار رياضي بنائي صُمم لدراسة توزيع الأعداد الأولية دون افتراض اللانهاية الفعلية.",wpS2T:"2. التعريفات الرياضية",wpS2B:"البناء: H_0 = {1}, H_{n+1} = H_n ∪ {n+1}. الجسر: (n-d, n+d) بجوج أوليين. و (n-d)+(n+d)=2n هو تفكيك غولدباخ.",wpS3T:"3. النتائج التجريبية والكثافة",wpS3B:"ترتفع الجسور من 2 عند H_10 إلى 70,730 عند H_10,000,000، و 291,400 عند H_50,000,000. الكثافة تنخفض من 20% إلى 0.58%.",wpS4T:"4. الخلاصة",wpS4B:"توفر لغة هرم H أساساً منتهياً وبنائياً وقابلاً للاختبار الحسابي لدراسة تماثل الأعداد الأولية و غولدباخ و التوائم.",calculating:"جاري الحساب في الخلفية...",done:"تم الحساب بنجاح!",exportBridges:"📥 تحميل النتائج (CSV)",exportGb:"📥 تحميل تفكيكات غولدباخ (CSV)",exportTw:"📥 تحميل التوائم (CSV)"},
-  en: {dir:"ltr",langBtn:"العربية",title:"Pyramid H Language",subtitle:"Pyramid H Language:",desc:"A constructive framework for studying primes without actual infinity.",inputLabel:"Enter Pyramid Apex (n):",btnText:"Run Simulation",defaultRes:"Click the button to show results...",chartTitle:"Bridge Growth vs Pyramid Apex",densityTitle:"Density Curve - منحنى الكثافة",theoryTitle:"Pyramid H Theory",p1:"1. Construction: H_{n+1} = H_n ∪ {n+1}",p2:"2. Potential Infinity: No actual infinity, only the reached apex.",p3:"3. Bridge: Both (n-d) and (n+d) are prime.",p4:"4. Density: As apex n grows, bridges increase while density decays logarithmically.",wpSummary:"📄 Whitepaper: The Anatomy of Prime Bridges (Click to read)",wpS1T:"1. Introduction",wpS1B:"Pyramid H is a constructive mathematical framework designed to investigate prime number distributions without assuming actual infinity.",wpS2T:"2. Formal Definitions",wpS2B:"Build: H_0 = {1}, H_{n+1} = H_n ∪ {n+1}. Bridge: (n-d, n+d) both prime. And (n-d)+(n+d)=2n is a Goldbach partition.",wpS3T:"3. Empirical Results & Density",wpS3B:"Bridges grow from 2 at H_10 to 70,730 at H_10,000,000, and 291,400 at H_50,000,000. Density decays from 20% to 0.58%.",wpS4T:"4. Conclusion",wpS4B:"Pyramid H provides a finite, constructive, and computationally testable foundation to study prime symmetry, Goldbach and twins.",calculating:"Calculating in background...",done:"Calculation completed successfully!",exportBridges:"📥 Export Bridges (CSV)",exportGb:"📥 Export Goldbach Partitions (CSV)",exportTw:"📥 Export Twin Primes (CSV)"}
+<body class="antialiased">
+<div id="root"></div>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin=""></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin=""></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script type="text/babel">
+const {useState,useEffect,useMemo,useRef,useCallback}=React;
+const STORAGE_KEYS={HORIZON:"pyramid_h_lang_horizon_v1",HISTORY:"pyramid_h_lang_history_v1",LANG:"pyramid_h_lang_locale_v1",SANDBOX:"pyramid_h_lang_sandbox_v1"};
+function safeLoad(k,f){try{const r=localStorage.getItem(k);return r===null?f:JSON.parse(r)}catch(e){return f}}
+function safeSave(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function modPow(b,e,m){let r=1n;let bb=((b%m)+m)%m;let ee=e;while(ee>0n){if(ee&1n)r=(r*bb)%m;bb=(bb*bb)%m;ee>>=1n}return r}
+const SMALL=[2n,3n,5n,7n,11n,13n,17n,19n,23n,29n,31n,37n,41n,43n,47n];
+const BASES=[2n,325n,9375n,28178n,450775n,9780504n,1795265022n];
+function isPrimeBigInt(n){if(typeof n!=="bigint"||n<2n)return false;for(let p of SMALL){if(n===p)return true;if(n%p===0n)return false}if(n<2809n)return true;let d=n-1n,s=0;while((d&1n)===0n){d>>=1n;s++}for(let a of BASES){if(a%n===0n)continue;let x=modPow(a,d,n);if(x===1n||x===n-1n)continue;let comp=true;for(let r=1;r<s;r++){x=(x*x)%n;if(x===n-1n){comp=false;break}}if(comp)return false}return true}
+function parseApex(v){try{const c=String(v??"").trim().replace(/[\s_,]/g,"");if(!/^\d+$/.test(c))return null;const val=BigInt(c);return val>=3n?val:null}catch(e){return null}}
+function getSpan(n){const max=n-2n;if(max<=0n)return 0;if(n<=2000000n){const half=Number(n/2n);return Math.min(Number(max),Math.max(120,Math.min(25000,half)))}return 12000}
+function findBridges(n){const span=getSpan(n);const f=[];for(let d=1;d<=span;d++){const bd=BigInt(d);if(isPrimeBigInt(n-bd)&&isPrimeBigInt(n+bd))f.push({d,left:(n-bd).toString(),right:(n+bd).toString()})}return {span,bridges:f,pct:span>0?((f.length/span)*100).toFixed(2):"0.00"}}
+function computeGrowth(h){const cap=5000000n;const eff=h>cap?cap:h;const anchors=[10n,50n,100n,250n,500n,1000n,2500n,5000n,10000n,50000n,100000n,500000n,1000000n].filter(v=>v>=3n&&v<eff);if(!anchors.some(v=>v===eff)&&eff>=3n)anchors.push(eff);return anchors.map(a=>{const span=Math.min(600,Math.max(25,Number(a/4n)));let c=0;for(let d=1;d<=span;d++){const bd=BigInt(d);if(isPrimeBigInt(a-bd)&&isPrimeBigInt(a+bd))c++}return {apexStr:a.toString(),count:c,span,pct:Number(((c/span)*100).toFixed(2)),isHorizon:a===h}})}
+const TEXT={
+en:{langBtn:"العربية",title1:"Pyramid H",title2:"Language",leadBold:"Pyramid H Language:",leadRest:" A constructive framework for studying primes without actual infinity.",inputLabel:"Enter Pyramid Apex (n):",runBtn:"Run Simulation",runningBtn:"Running...",statusDone:"Done successfully",statusHorizon:"Done · Horizon H Updated",statusInvalid:"Please enter a valid integer n ≥ 3.",exportCsv:"Export Bridges (CSV)",growthHeading:"Bridge Growth vs Pyramid Apex",cardsHeading:"Interactive Modules",horizonTitle:"Horizon H Registry",horizonSub:"Recorded max apex without infinity",bridgesTitle:"Prime Bridges & Density",bridgesSub:"Pairs (n - d, n + d) & growth metrics",labTitle:"Open Pyramid Lab",labSub:"Custom rules & experiments on H",compareTitle:"Even vs Odd — Compare",compareSub:"Compare n and n+1 side by side",horizonCurrent:"Recorded Horizon H",horizonExpansions:"Total H Expansions",horizonHistory:"Recorded Apexes in H",noHistory:"No recorded apexes yet.",sandboxDesc:"Run custom expressions using H (recorded horizon) and N (current apex).",sandboxFormula:"Formula (H, N)",sandboxRun:"Evaluate",sandboxResult:"Output",sandboxErr:"Invalid expression. Use numbers, H, N, +, -, *, /, %, ( ).",colApex:"Apex (n)",colBridges:"Bridges",colDensity:"Density (%)",shareBtn:"Share Site",oldSite:"See first site: Omega-h — Full calculation up to 10M",n3note:"n = 3 is the only apex with no bridge. If you find another, you break Goldbach.",compareBtn:"Compare n vs n+1",evenLabel:"Even",oddLabel:"Odd",winnerLabel:"Winner:"},
+ar:{langBtn:"English",title1:"Pyramid H",title2:"Language",leadBold:"Pyramid H Language:",leadRest:" إطار بنائي لدراسة الأعداد الأولية بدون ما لا نهاية فعلية.",inputLabel:"أدخل قمة الهرم (n):",runBtn:"تشغيل المحاكاة",runningBtn:"جاري الحساب...",statusDone:"تم الحساب بنجاح",statusHorizon:"تم الحساب بنجاح · تم تسجيل قمة جديدة في H",statusInvalid:"أدخل عدداً صحيحاً موجباً أكبر من أو يساوي 3.",exportCsv:"تصدير الجسور (CSV)",growthHeading:"نمو الجسور مقابل قمة الهرم",cardsHeading:"الخانات التفاعلية",horizonTitle:"سجل الأفق H",horizonSub:"أكبر قمة مسجلة بدون ما لا نهاية",bridgesTitle:"الجسور الأولية والكثافة",bridgesSub:"أزواج (n - d, n + d) ومؤشرات النمو",labTitle:"مختبر الهرم المفتوح",labSub:"تجارب وقواعد حرة مبنية على H",compareTitle:"زوجي ضد فردي — مقارنة",compareSub:"قارن n و n+1 حدا بعض",horizonCurrent:"الأفق المسجل الحالي H",horizonExpansions:"مرات توسيع H",horizonHistory:"القمم المسجلة في لغة H",noHistory:"لا توجد قمم مسجلة بعد.",sandboxDesc:"جرّب صيغاً باستعمال H (الأفق المسجل) و N (القمة الحالية).",sandboxFormula:"الصيغة (H, N)",sandboxRun:"تشغيل",sandboxResult:"النتيجة",sandboxErr:"صيغة غير صالحة. استعمل الأرقام و H و N و (+ - * / %).",colApex:"القمة (n)",colBridges:"الجسور",colDensity:"الكثافة (%)",shareBtn:"مشاركة الموقع",oldSite:"شوف الموقع الأول: Omega-h — الحساب الكامل حتى 10M",n3note:"n=3 هي القمة الوحيدة بلا جسر. إلا لقيتي وحدة أخرى، راك هدمتي Goldbach.",compareBtn:"قارن n ضد n+1",evenLabel:"زوجي",oddLabel:"فردي",winnerLabel:"الرابح:"}
 };
-let currentLang='ar';
-let lastBridges = [];
-let lastGoldbach = [];
-let lastTwins = [];
+function safeEval(expr,h,n){const c=String(expr??"").trim();if(!c||!/^[0-9+\-*/%().\sHN]+$/i.test(c))throw new Error("INVALID");const rep=c.replace(/\bH\b/gi,`(${h})`).replace(/\bN\b/gi,`(${n})`);const toks=[];let i=0;while(i<rep.length){const ch=rep[i];if(/\s/.test(ch)){i++;continue}if(/[0-9.]/.test(ch)){let num="";while(i<rep.length&&/[0-9.]/.test(rep[i]))num+=rep[i++];toks.push({t:"num",v:Number(num)});continue}if("+-*/%()".includes(ch)){toks.push({t:"op",v:ch});i++;continue}throw new Error("INVALID")}let pos=0;function E(){let l=T();while(pos<toks.length&&(toks[pos].v==="+"||toks[pos].v==="-")){const o=toks[pos++].v;const r=T();l=o==="+"?l+r:l-r}return l}function T(){let l=F();while(pos<toks.length&&(toks[pos].v==="*"||toks[pos].v==="/"||toks[pos].v==="%")){const o=toks[pos++].v;const r=F();if(o==="*")l*=r;else{if(r===0)throw new Error("INVALID");l=o==="/"?l/r:l%r}}return l}function F(){if(pos>=toks.length)throw new Error("INVALID");const t=toks[pos];if(t.v==="+"){pos++;return F()}if(t.v==="-"){pos++;return -F()}if(t.v==="("){pos++;const v=E();if(pos>=toks.length||toks[pos].v!==")")throw new Error("INVALID");pos++;return v}if(t.t==="num"){pos++;return t.v}throw new Error("INVALID")}const out=E();if(pos!==toks.length||!Number.isFinite(out))throw new Error("INVALID");return out}
 
-function toggleLanguage(){
-  currentLang = currentLang==='ar' ? 'en' : 'ar';
-  const t = translations[currentLang];
-  document.getElementById('htmlRoot').setAttribute('dir', t.dir);
-  document.getElementById('langBtn').innerText = t.langBtn;
-  document.getElementById('t-title').innerText = t.title;
-  document.getElementById('t-subtitle').innerText = t.subtitle;
-  document.getElementById('t-desc').innerText = t.desc;
-  document.getElementById('t-input-label').innerText = t.inputLabel;
-  document.getElementById('t-btn').innerText = t.btnText;
-  document.getElementById('t-chart-title').innerText = t.chartTitle;
-  document.getElementById('t-density-title').innerText = t.densityTitle;
-  document.getElementById('t-theory-title').innerText = t.theoryTitle;
-  document.getElementById('t-p1').innerText = t.p1;
-  document.getElementById('t-p2').innerText = t.p2;
-  document.getElementById('t-p3').innerText = t.p3;
-  document.getElementById('t-p4').innerText = t.p4;
-  document.getElementById('wp-summary').innerText = t.wpSummary;
-  document.getElementById('wp-s1-t').innerText = t.wpS1T;
-  document.getElementById('wp-s1-b').innerText = t.wpS1B;
-  document.getElementById('wp-s2-t').innerText = t.wpS2T;
-  document.getElementById('wp-s2-b').innerText = t.wpS2B;
-  document.getElementById('wp-s3-t').innerText = t.wpS3T;
-  document.getElementById('wp-s3-b').innerText = t.wpS3B;
-  document.getElementById('wp-s4-t').innerText = t.wpS4T;
-  document.getElementById('wp-s4-b').innerText = t.wpS4B;
-  document.getElementById('t-export-btn').innerText = t.exportBridges;
-  document.getElementById('t-export-gb').innerText = t.exportGb;
-  document.getElementById('t-export-tw').innerText = t.exportTw;
-  if(document.getElementById('results').innerText.includes("اضغط") || document.getElementById('results').innerText.includes("Click")){
-    document.getElementById('results').innerText = t.defaultRes;
-  }
-}
+function App(){
+const [lang,setLang]=useState(()=>safeLoad(STORAGE_KEYS.LANG,"en")==="ar"?"ar":"en");
+const t=TEXT[lang];
+const [horizonStr,setHorizonStr]=useState(()=>{const s=safeLoad(STORAGE_KEYS.HORIZON,"1000000");return parseApex(s)?String(s):"1000000"});
+const [historyList,setHistoryList]=useState(()=>{const s=safeLoad(STORAGE_KEYS.HISTORY,["1000000"]);return Array.isArray(s)&&s.length?s:["1000000"]});
+const [apexInput,setApexInput]=useState(()=>{const s=safeLoad(STORAGE_KEYS.HORIZON,"1000000");return parseApex(s)?String(s):"1000000"});
+const [activeTab,setActiveTab]=useState("bridges");
+const [progress,setProgress]=useState(100);
+const [isRunning,setIsRunning]=useState(false);
+const [statusText,setStatusText]=useState(TEXT.en.statusDone);
+const [errorText,setErrorText]=useState("");
+const [simResult,setSimResult]=useState(()=>{const a=parseApex(safeLoad(STORAGE_KEYS.HORIZON,"1000000"))||1000000n;const r=findBridges(a);return {apexStr:a.toString(),count:r.bridges.length,span:r.span,pct:r.pct,bridges:r.bridges}});
+const [compareResult,setCompareResult]=useState(null);
+const [sandboxFormula,setSandboxFormula]=useState(()=>safeLoad(STORAGE_KEYS.SANDBOX,"(H % 97) + (N % 19)"));
+const [sandboxOut,setSandboxOut]=useState(null);
+const [sandboxErr,setSandboxErr]=useState("");
+const [shareMsg,setShareMsg]=useState("");
+const cancelRef=useRef(false);
+useEffect(()=>{document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";safeSave(STORAGE_KEYS.LANG,lang)},[lang]);
+useEffect(()=>safeSave(STORAGE_KEYS.HORIZON,horizonStr),[horizonStr]);
+useEffect(()=>safeSave(STORAGE_KEYS.HISTORY,historyList),[historyList]);
+useEffect(()=>safeSave(STORAGE_KEYS.SANDBOX,sandboxFormula),[sandboxFormula]);
+const horizonBigInt=useMemo(()=>parseApex(horizonStr)||1000000n,[horizonStr]);
+const growthSeries=useMemo(()=>computeGrowth(horizonBigInt),[horizonBigInt]);
+const maxPct=useMemo(()=>Math.max(1,...growthSeries.map(x=>x.pct)),[growthSeries]);
 
-function downloadCSV(filename, rows) {
-  let processRow = function (row) {
-    return row.map(val => `"${val}"`).join(',');
-  };
-  let csvFile = rows.map(processRow).join('\n');
-  let blob = new Blob(["\uFEFF" + csvFile], { type: 'text/csv;charset=utf-8;' });
-  let link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  link.download = filename;
-  link.style.display = "none";
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-}
+const runSimulation=useCallback((e)=>{if(e)e.preventDefault();const parsed=parseApex(apexInput);if(!parsed){setErrorText(t.statusInvalid);return}setErrorText("");setIsRunning(true);setProgress(4);cancelRef.current=false;let updated=false;if(parsed>=horizonBigInt){const ns=parsed.toString();setHorizonStr(ns);setHistoryList(p=>p.includes(ns)?p:[ns,...p].slice(0,20));updated=true}else{const ns=parsed.toString();setHistoryList(p=>p.includes(ns)?p:[...p,ns].slice(-20))}const total=getSpan(parsed);const found=[];const chunk=400;let cur=1;function step(){if(cancelRef.current)return;const end=Math.min(total,cur+chunk-1);for(let d=cur;d<=end;d++){const bd=BigInt(d);if(isPrimeBigInt(parsed-bd)&&isPrimeBigInt(parsed+bd))found.push({d,left:(parsed-bd).toString(),right:(parsed+bd).toString()})}cur=end+1;setProgress(total>0?Math.min(100,Math.round((end/total)*100)):100);if(cur<=total)window.requestAnimationFrame(step);else{const pct=total>0?((found.length/total)*100).toFixed(2):"0.00";setSimResult({apexStr:parsed.toString(),count:found.length,span:total,pct,bridges:found});setIsRunning(false);setProgress(100);setStatusText(updated?t.statusHorizon:t.statusDone)}}window.requestAnimationFrame(step)},[apexInput,horizonBigInt,t]);
 
-function exportBridgesCSV(){
-  if(!lastBridges.length) return;
-  let rows = [["Apex (n)", "Distance (d)", "Prime 1 (n-d)", "Prime 2 (n+d)"]];
-  let n = document.getElementById('apexInput').value;
-  lastBridges.forEach(b => rows.push([n, b.d, b.p1, b.p2]));
-  downloadCSV(`Pyramid_H_Apex_${n}_Bridges.csv`, rows);
-}
+function handleExport(){const h="d,left_prime,right_prime,apex\n";const rows=simResult.bridges.map(b=>`${b.d},${b.left},${b.right},${simResult.apexStr}`).join("\n");const blob=new Blob([h+rows],{type:"text/csv"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`pyramid_H_${simResult.apexStr}_bridges.csv`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url)}
+function handleSandbox(e){e.preventDefault();setSandboxErr("");try{const cap=1000000000000n;const hNum=Number(horizonBigInt>cap?cap:horizonBigInt);const nBig=parseApex(simResult.apexStr)||1000000n;const nNum=Number(nBig>cap?cap:nBig);setSandboxOut(safeEval(sandboxFormula,hNum,nNum))}catch(err){setSandboxErr(t.sandboxErr);setSandboxOut(null)}}
+function handleCompare(){const n=parseApex(apexInput);if(!n){setErrorText(t.statusInvalid);return}const n2=n+1n;const r1=findBridges(n);const r2=findBridges(n2);setCompareResult({n1:n.toString(),c1:r1.bridges.length,p1:r1.pct,n2:n2.toString(),c2:r2.bridges.length,p2:r2.pct,winner:r1.bridges.length===r2.bridges.length?"=":r1.bridges.length>r2.bridges.length?n.toString():n2.toString()});setActiveTab("compare")}
+async function handleShare(){const url="https://lusi250285-coder.github.io/Omega-h/";try{if(navigator.share){await navigator.share({title:"Pyramid H Language",text:"Pyramid H Language — build bridges at apex n",url})}else{await navigator.clipboard.writeText(url);setShareMsg(lang==="ar"?"تم نسخ الرابط ✓":"Link copied ✓");setTimeout(()=>setShareMsg(""),2000)}}catch(e){try{await navigator.clipboard.writeText(url);setShareMsg(lang==="ar"?"تم نسخ الرابط ✓":"Link copied ✓")}catch(err){}}}
+return (
+<div className="min-h-screen w-full px-4 py-7 sm:py-10 flex justify-center items-start">
+<main className="app-shell w-full max-w-md rounded-3xl p-5 sm:p-7 space-y-5">
+<div className="flex items-center justify-between">
+<button onClick={()=>setLang(p=>p==="en"?"ar":"en")} className="px-3.5 py-1.5 rounded-lg bg-[#2ea043] text-white text-xs font-bold">{t.langBtn}</button>
+<span className="font-mono-code text-[11px] text-slate-400 bg-slate-900/80 border border-slate-700/60 px-2.5 py-1 rounded-full">H = {horizonStr}</span>
+</div>
+<div className="text-center space-y-2.5 pt-1">
+<h1 className="text-3xl sm:text-4xl font-extrabold text-[#4da3ff] leading-tight">{t.title1}<br/>{t.title2}</h1>
+<p className="text-sm text-slate-300/90 max-w-xs mx-auto"><strong className="text-white">{t.leadBold}</strong>{t.leadRest}</p>
+<p className="text-[11px] text-amber-300/90 bg-amber-400/10 border border-amber-400/20 rounded-xl px-3 py-2 max-w-xs mx-auto">{t.n3note}</p>
+</div>
+<form onSubmit={runSimulation} className="space-y-4">
+<div className="text-center space-y-2"><label className="block text-sm text-slate-200">{t.inputLabel}</label><input dir="ltr" value={apexInput} onChange={e=>setApexInput(e.target.value)} placeholder="1000000000000000000" maxLength={100} className="w-full max-w-[230px] mx-auto block text-center font-mono-code text-base font-semibold bg-[#0a0f18] text-white border border-slate-700/80 rounded-xl px-4 py-2.5 outline-none" /></div>
+<div className="flex justify-center gap-1.5 flex-wrap" dir="ltr">
+<button type="button" onClick={()=>setApexInput("1000000000000000")} className="text-[11px] font-mono-code px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200">10¹⁵ • كوادريليون</button>
+<button type="button" onClick={()=>setApexInput("1000000000000000000")} className="text-[11px] font-mono-code px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200">10¹⁸ • كوينتيليون</button>
+<button type="button" onClick={()=>setApexInput("1000000000000000000000")} className="text-[11px] font-mono-code px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200">10²¹ • سيكستيليون</button>
+<button type="button" onClick={()=>setApexInput("1000000000000000000000000000000")} className="text-[11px] font-mono-code px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200">10³⁰</button>
+</div>
+<p className="text-center text-[11px] text-slate-500">كتقدري تكتبي أصفار قد ما بغيتي — ما كاينش حد. غير كتبي 1 و زيدي 000...</p>
+<div className="flex justify-center gap-2 flex-wrap"><button disabled={isRunning} className="btn-green text-white font-semibold text-sm px-6 py-2.5 rounded-xl disabled:opacity-60">{isRunning?t.runningBtn:t.runBtn}</button><button type="button" onClick={handleCompare} className="btn-blue text-white font-semibold text-sm px-5 py-2.5 rounded-xl">{t.compareBtn}</button></div>
+</form>
+<div className="space-y-1.5"><div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden"><div className="h-full bg-[#38b04a] rounded-full" style={{width:`${progress}%`}} /></div><div className="text-center text-xs text-slate-400">{errorText?<span className="text-rose-400">{errorText}</span>:<span>{statusText}</span>}</div></div>
 
-function exportGoldbachCSV(){
-  if(!lastGoldbach.length) return;
-  let even = document.getElementById('goldbachInput').value;
-  let rows = [["Even Number", "Prime 1", "Prime 2"]];
-  lastGoldbach.forEach(p => rows.push([even, p[0], p[1]]));
-  downloadCSV(`Goldbach_${even}_Partitions.csv`, rows);
-}
+{activeTab==="bridges"&&(<><div dir="ltr" className="terminal-box rounded-2xl p-4 font-mono-code text-xs sm:text-[13px] leading-relaxed max-h-60 overflow-y-auto space-y-2"><div className="font-semibold border-b border-slate-800 pb-2">H_{simResult.apexStr}: {simResult.count} bridges | Density: {simResult.pct}%</div>{simResult.bridges.length===0?<div className="text-slate-500">No bridges in span d=1..{simResult.span}</div>:<div className="space-y-0.5">{simResult.bridges.map(b=><div key={b.d}>d={b.d} -&gt; ({b.left}, {b.right})</div>)}</div>}</div><div className="flex justify-center"><button onClick={handleExport} className="btn-blue text-white font-semibold text-sm px-5 py-2.5 rounded-xl">{t.exportCsv}</button></div></>)}
 
-function exportTwinCSV(){
-  if(!lastTwins.length) return;
-  let n = document.getElementById('twinInput').value;
-  let rows = [["Limit (n)", "Twin Prime 1", "Twin Prime 2"]];
-  lastTwins.forEach(t => rows.push([n, t[0], t[1]]));
-  downloadCSV(`Twin_Primes_Below_${n}.csv`, rows);
-}
+{activeTab==="compare"&&compareResult&&(<div className="terminal-box rounded-2xl p-4 space-y-3 text-sm"><div className="flex justify-between"><span>n = {compareResult.n1}</span><span className="font-mono-code text-emerald-400 font-bold">{compareResult.c1} bridges · {compareResult.p1}%</span></div><div className="flex justify-between"><span>n = {compareResult.n2}</span><span className="font-mono-code text-[#4da3ff] font-bold">{compareResult.c2} bridges · {compareResult.p2}%</span></div><div className="text-center text-xs text-amber-300">{t.winnerLabel} {compareResult.winner==="="?"=":compareResult.winner}</div></div>)}
+{activeTab==="compare"&&!compareResult&&(<div className="terminal-box rounded-2xl p-4 text-xs text-slate-400 text-center">{t.compareSub}</div>)}
 
-function isPrimeMain(n){
-  if(n<2) return false;
-  if(n===2) return true;
-  if(n%2===0) return false;
-  for(let i=3;i*i<=n;i+=2){ if(n%i===0) return false; }
-  return true;
-}
+{activeTab==="horizon"&&(<div className="terminal-box rounded-2xl p-4 space-y-3 text-xs sm:text-sm"><div className="flex justify-between border-b border-slate-800 pb-2"><span className="text-slate-400">{t.horizonCurrent}</span><span className="font-mono-code font-bold text-[#4da3ff]">{horizonStr}</span></div><div className="flex justify-between border-b border-slate-800 pb-2"><span className="text-slate-400">{t.horizonExpansions}</span><span className="font-mono-code text-emerald-400">{historyList.length}</span></div><div className="space-y-1.5"><div className="text-slate-400 text-xs">{t.horizonHistory}</div>{historyList.length===0?<div className="text-slate-500">{t.noHistory}</div>:<div className="flex flex-wrap gap-1.5" dir="ltr">{historyList.map(it=><button key={it} onClick={()=>{setApexInput(it);setActiveTab("bridges")}} className="font-mono-code text-xs px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-200">{it}</button>)}</div>}</div></div>)}
 
-function runGoldbach(){
-  let even = parseInt(document.getElementById('goldbachInput').value);
-  let out = document.getElementById('goldbachResults');
-  let exportBtn = document.getElementById('t-export-gb');
-  if(isNaN(even) || even<4 || even%2!==0){ out.innerText = currentLang==='ar' ? 'دخلي عدد زوجي >= 4' : 'Enter an even number >= 4'; exportBtn.style.display='none'; return; }
-  if(even>100000){ out.innerText = currentLang==='ar' ? 'كبير بزاف، جربي 100000 أو أقل' : 'Too large, try 100000 or less'; exportBtn.style.display='none'; return; }
-  let parts=[];
-  for(let p=2;p<=even/2;p++){
-    if(isPrimeMain(p) && isPrimeMain(even-p)){ parts.push([p, even-p]); }
-  }
-  lastGoldbach = parts;
-  let txt = currentLang==='ar' ? `${even} = ${parts.length} طرق غولدباخ\n\n` : `${even} = ${parts.length} Goldbach partitions\n\n`;
-  parts.slice(0,15).forEach(pr=>{ txt+=`${pr[0]} + ${pr[1]} = ${even}\n`; });
-  if(parts.length>15) txt+=`\n... (تم إخفاء الباقي، الإجمالي: ${parts.length})`;
-  if(parts.length===0) txt+= currentLang==='ar' ? 'لا يوجد تفكيك' : 'No partition';
-  out.innerText = txt;
-  exportBtn.style.display = parts.length > 0 ? 'inline-block' : 'none';
-}
+{activeTab==="lab"&&(<form onSubmit={handleSandbox} className="terminal-box rounded-2xl p-4 space-y-3"><p className="text-xs text-slate-300">{t.sandboxDesc}</p><div><label className="block text-xs text-slate-400 mb-1">{t.sandboxFormula}</label><input dir="ltr" value={sandboxFormula} onChange={e=>setSandboxFormula(e.target.value)} className="w-full font-mono-code text-xs bg-slate-950 text-white border border-slate-700 rounded-xl px-3 py-2 outline-none" /></div><div className="flex justify-between gap-2"><button className="btn-green text-white text-xs font-semibold px-4 py-2 rounded-xl">{t.sandboxRun}</button>{sandboxOut!==null&&!sandboxErr&&<div dir="ltr" className="font-mono-code text-xs text-emerald-400 font-semibold">{t.sandboxResult}: {String(sandboxOut)}</div>}</div>{sandboxErr&&<div className="text-xs text-rose-400">{sandboxErr}</div>}</form>)}
 
-function runTwin(){
-  let n = parseInt(document.getElementById('twinInput').value);
-  let out = document.getElementById('twinResults');
-  let exportBtn = document.getElementById('t-export-tw');
-  if(isNaN(n) || n<3){ out.innerText = currentLang==='ar' ? 'دخلي n >= 3' : 'Enter n >= 3'; exportBtn.style.display='none'; return; }
-  if(n>100000){ out.innerText = currentLang==='ar' ? 'كبير بزاف، جربي 100000 أو أقل' : 'Too large, try 100000 or less'; exportBtn.style.display='none'; return; }
-  let twins=[];
-  for(let p=2;p+2<=n;p++){
-    if(isPrimeMain(p) && isPrimeMain(p+2)){ twins.push([p,p+2]); }
-  }
-  lastTwins = twins;
-  let txt = currentLang==='ar' ? `تحت ${n}: ${twins.length} توأم\n\n` : `Below ${n}: ${twins.length} twins\n\n`;
-  twins.slice(0,15).forEach(t=>{ txt+=`(${t[0]}, ${t[1]})\n`; });
-  if(twins.length>15) txt+=`\n... (تم إخفاء الباقي، الإجمالي: ${twins.length})`;
-  out.innerText = txt;
-  exportBtn.style.display = twins.length > 0 ? 'inline-block' : 'none';
-}
+<section className="pt-2 space-y-3"><h2 className="text-center text-lg font-bold text-[#4da3ff]">{t.growthHeading}</h2><div className="terminal-box rounded-2xl p-3.5 space-y-2.5"><div className="grid grid-cols-3 text-[11px] font-semibold text-slate-400 border-b border-slate-800 pb-1.5 px-1"><span>{t.colApex}</span><span className="text-center">{t.colBridges}</span><span className="text-end">{t.colDensity}</span></div><div className="space-y-2 max-h-48 overflow-y-auto" dir="ltr">{growthSeries.map(pt=>{const w=Math.max(4,Math.min(100,Math.round((pt.pct/maxPct)*100)));return <button key={pt.apexStr} onClick={()=>{setApexInput(pt.apexStr);setActiveTab("bridges")}} className="w-full text-left rounded-xl bg-slate-900/70 border border-slate-800 p-2"><div className="flex justify-between text-xs font-mono-code mb-1"><span className={pt.isHorizon?"text-emerald-400 font-bold":"text-slate-200"}>{pt.apexStr} {pt.isHorizon?"(H)":""}</span><span className="text-slate-400">{pt.count}</span><span className="text-[#4da3ff] font-semibold">{pt.pct}%</span></div><div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden"><div className="h-full bg-[#4da3ff] rounded-full" style={{width:`${w}%`}} /></div></button>})}</div></div></section>
 
-function runSimulation(){
-  const n = parseInt(document.getElementById('apexInput').value);
-  if(isNaN(n) || n < 2){
-    alert(currentLang==='ar' ? 'المرجو إدخال عدد صحيح أكبر من أو يساوي 2' : 'Please enter an integer >= 2');
-    return;
-  }
-  if(n > 10000000){
-    alert(currentLang==='ar' ? 'عذراً فدوى! الرقم أكبر من 10,000,000 ثقيل جداً على المتصفح. الحد الأقصى هنا هو 10 مليون' : 'Sorry Fadwa! Number larger than 10,000,000 is too heavy for browser. Max here is 10 million');
-    return;
-  }
-  const btn = document.getElementById('t-btn');
-  const progressContainer = document.getElementById('progress-container');
-  const progressBar = document.getElementById('progress-bar');
-  const progressText = document.getElementById('progress-text');
-  const resDiv = document.getElementById('results');
-  const exportBtn = document.getElementById('t-export-btn');
-  btn.disabled = true;
-  exportBtn.style.display = 'none';
-  progressContainer.style.display = 'block';
-  progressBar.style.width = '10%';
-  progressText.innerText = translations[currentLang].calculating;
-  resDiv.innerText = "...";
-  const workerCode = `
-    function isPrime(num){
-      if(num<2) return false;
-      if(num===2) return true;
-      if(num%2===0) return false;
-      for(let i=3;i<=Math.sqrt(num);i+=2){ if(num%i===0) return false; }
-      return true;
-    }
-    self.onmessage = function(e){
-      const n = e.data;
-      let bridges = [];
-      let step = Math.max(1, Math.floor(n/10));
-      for(let d=0; d<n; d++){
-        let p1=n-d, p2=n+d;
-        if(isPrime(p1) && isPrime(p2)){ bridges.push({d:d,p1:p1,p2:p2}); }
-        if(d % step === 0){ self.postMessage({type:'progress', percent: Math.floor((d/n)*90)}); }
-      }
-      self.postMessage({type:'done', bridges:bridges});
-    };
-  `;
-  const blob = new Blob([workerCode], {type:'application/javascript'});
-  const worker = new Worker(URL.createObjectURL(blob));
-  worker.onmessage = function(e){
-    if(e.data.type==='progress'){ progressBar.style.width = e.data.percent+'%'; }
-    else if(e.data.type==='done'){
-      progressBar.style.width='100%';
-      progressText.innerText = translations[currentLang].done;
-      const bridges = e.data.bridges;
-      lastBridges = bridges;
-      let density = ((bridges.length / n)*100).toFixed(2);
-      let output = currentLang==='ar' ? `H_${n}: ${bridges.length} جسر | الكثافة (Density): ${density}%\n\n` : `H_${n}: ${bridges.length} bridges | Density: ${density}%\n\n`;
-      let displayBridges = bridges.length > 15 ? bridges.slice(0,15) : bridges;
-      displayBridges.forEach(b=>{ output+=`d=${b.d} -> (${b.p1}, ${b.p2})\n`; });
-      if(bridges.length > 15){ output+=`\n... (${currentLang==='ar' ? 'تم إخفاء الباقي، الإجمالي' : 'hidden, total'}: ${bridges.length})`; }
-      resDiv.innerText = output;
-      btn.disabled = false;
-      exportBtn.style.display = bridges.length > 0 ? 'inline-block' : 'none';
-      worker.terminate();
-    }
-  };
-  worker.postMessage(n);
-}
+<section className="space-y-2.5 pt-1"><div className="text-xs font-semibold text-slate-400 px-1">{t.cardsHeading}</div><div className="grid grid-cols-1 gap-2.5">
+<button onClick={()=>setActiveTab("bridges")} className="w-full text-start rounded-2xl p-3.5 border bg-[#0b1019] border-slate-800 flex justify-between"><div><div className="text-sm font-bold text-white">{t.bridgesTitle}</div><div className="text-xs text-slate-400">{t.bridgesSub}</div></div><span className="font-mono-code text-xs text-emerald-400 font-bold">{simResult.count}</span></button>
+<button onClick={()=>setActiveTab("horizon")} className="w-full text-start rounded-2xl p-3.5 border bg-[#0b1019] border-slate-800 flex justify-between"><div><div className="text-sm font-bold text-white">{t.horizonTitle}</div><div className="text-xs text-slate-400">{t.horizonSub}</div></div><span className="font-mono-code text-xs text-[#4da3ff] font-bold">H={horizonStr}</span></button>
+<button onClick={()=>setActiveTab("compare")} className="w-full text-start rounded-2xl p-3.5 border bg-[#0b1019] border-slate-800 flex justify-between"><div><div className="text-sm font-bold text-white">{t.compareTitle}</div><div className="text-xs text-slate-400">{t.compareSub}</div></div><span className="font-mono-code text-xs text-amber-400 font-bold">n vs n+1</span></button>
+<button onClick={()=>setActiveTab("lab")} className="w-full text-start rounded-2xl p-3.5 border bg-[#0b1019] border-slate-800 flex justify-between"><div><div className="text-sm font-bold text-white">{t.labTitle}</div><div className="text-xs text-slate-400">{t.labSub}</div></div><span className="font-mono-code text-xs text-amber-400 font-bold">f(H,N)</span></button>
+</div></section>
 
-function drawChart(){
-  const canvas = document.getElementById('chart');
-  const ctx = canvas.getContext('2d');
-  const data = [{n:10,bridges:2},{n:100,bridges:8},{n:1000,bridges:37},{n:5000,bridges:127},{n:10000,bridges:231}];
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-  let padding=40, width=canvas.width-padding*2, height=canvas.height-padding*2, maxBridges=250;
-  ctx.strokeStyle='#30363d'; ctx.lineWidth=1; ctx.beginPath();
-  ctx.moveTo(padding,padding); ctx.lineTo(padding,canvas.height-padding); ctx.lineTo(canvas.width-padding,canvas.height-padding); ctx.stroke();
-  ctx.strokeStyle='#58a6ff'; ctx.lineWidth=2; ctx.beginPath();
-  data.forEach((item,index)=>{
-    let x = padding + (index/(data.length-1))*width;
-    let y = (canvas.height-padding) - (item.bridges/maxBridges)*height;
-    if(index===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
-    ctx.save(); ctx.fillStyle='#58a6ff'; ctx.beginPath(); ctx.arc(x,y,4,0,Math.PI*2); ctx.fill(); ctx.restore();
-    ctx.fillStyle='#8b949e'; ctx.font='10px Arial'; ctx.textAlign='center';
-    ctx.fillText(`H_${item.n}`, x, canvas.height-padding+15);
-    ctx.fillText(item.bridges, x, y-10);
-  });
-  ctx.stroke();
+<div className="pt-2 space-y-2">
+<button onClick={handleShare} className="w-full btn-green text-white font-semibold text-sm py-2.5 rounded-xl">{t.shareBtn} {shareMsg}</button>
+<a href="https://lusi250285-coder.github.io/Omega-h/" target="_blank" rel="noreferrer" className="block text-center text-xs text-[#4da3ff] underline underline-offset-2 py-1">{t.oldSite}</a>
+<p className="text-center text-[10px] text-slate-500">Pyramid H Language · Constructive · No actual infinity · Built at apex n</p>
+</div>
+</main></div>
+)
 }
-
-function drawDensity(){
-  let c = document.getElementById('densityChart');
-  if(!c) return;
-  let ctx = c.getContext('2d');
-  let data = [{n:10,d:20},{n:100,d:8},{n:1000,d:3.7},{n:5000,d:2.54},{n:10000,d:2.31},{n:100000,d:1.41},{n:10000000,d:0.70},{n:50000000,d:0.58}];
-  ctx.clearRect(0,0,600,300);
-  let pad=40, w=600-pad*2, h=300-pad*2, maxD=20;
-  ctx.strokeStyle='#30363d'; ctx.beginPath();
-  ctx.moveTo(pad,pad); ctx.lineTo(pad,300-pad); ctx.lineTo(600-pad,300-pad); ctx.stroke();
-  ctx.strokeStyle='#ff7b72'; ctx.lineWidth=2; ctx.beginPath();
-  data.forEach((p,i)=>{
-    let x = pad + (i/(data.length-1))*w;
-    let y = (300-pad) - (p.d/maxD)*h;
-    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
-    ctx.save(); ctx.fillStyle='#ff7b72'; ctx.beginPath(); ctx.arc(x,y,5,0,Math.PI*2); ctx.fill(); ctx.restore();
-    ctx.fillStyle='#c9d1d9'; ctx.font='11px Arial'; ctx.textAlign='center';
-    ctx.fillText(p.d+'%', x, y-10);
-    ctx.fillText('H_'+p.n, x, 300-pad+15);
-  });
-  ctx.stroke();
-}
-window.onload = function(){ drawChart(); drawDensity(); };
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
 </script>
-</body>
-</html>
+<script>(function(){var loc=location.href.replace(/#.*$/,"");var ATTR_NAMES=["data-product-id","data-productid","data-product_id","product-id","productid","product_id","data-source-entity-id","source-entity-id","source_entity_id","data-product","data-metadata","data-meta"];var DATASET_KEYS=["productId","productid","product_id","sourceEntityId","sourceentityid","source_entity_id","product","metadata","meta"];function readProductId(value){if(typeof value!=="string"||value.length===0)return null;if(/^[0-9]{6,}$/.test(value))return value;var match=value.match(/(?:product(?:_|-)?id|source(?:_|-)?entity(?:_|-)?id)["'=:\s]+([0-9]{6,})/i);return match?match[1]:null}function extractProductId(start){for(var node=start;node&&node!==document.body;node=node.parentElement){for(var i=0;i<ATTR_NAMES.length;i++){var attrValue=node.getAttribute&&node.getAttribute(ATTR_NAMES[i]);var attrProductId=readProductId(attrValue);if(attrProductId)return attrProductId}var dataset=node.dataset||null;if(dataset){for(var j=0;j<DATASET_KEYS.length;j++){var dataValue=dataset[DATASET_KEYS[j]];var dataProductId=readProductId(dataValue);if(dataProductId)return dataProductId}}}return null}function isInlineMediaSlotElement(node){return !!(node&&node.getAttribute&&node.getAttribute("data-clippy-inline-media-slot")!==null)}function findInlineMediaSlot(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(isInlineMediaSlotElement(node))return node}return null}function readInlineMediaUrl(node){if(!node)return null;return node.getAttribute&&((node.getAttribute("data-clippy-inline-media-url")||node.getAttribute("data-url")||node.getAttribute("data_url")))||node.href||null}function stripHash(url){return String(url).replace(/#.*$/,"")}function urlsMatch(a,b){if(!a||!b)return false;try{return stripHash(new URL(a,loc).href)===stripHash(new URL(b,loc).href)}catch(_){return stripHash(a)===stripHash(b)}}function isFirstPartyReelUrl(value){try{var url=new URL(value,loc);if(url.protocol!=="https:")return false;var host=url.hostname.toLowerCase();var supported=host==="instagram.com"||host.endsWith(".instagram.com")||host==="facebook.com"||host.endsWith(".facebook.com");return supported&&/\/reels?\//i.test(url.pathname)}catch(_){return false}}function isInlineMediaUrlClick(node,href){var slot=findInlineMediaSlot(node);if(!slot)return false;var slotUrl=readInlineMediaUrl(slot);if(slotUrl)return urlsMatch(href,slotUrl);return isFirstPartyReelUrl(href)}function findDataHref(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(node.getAttribute){var href=node.getAttribute("data-href")||node.getAttribute("data-url");if(href)return{href:href,node:node}}}return null}var nativeOpen=window.open;window.open=function(url){if(parent!==window&&typeof url==="string"&&/^https?:\/\//.test(url)){parent.postMessage({type:"ecto:usercontent-link-click",href:url},"*");return null}return nativeOpen?nativeOpen.apply(window,arguments):null};document.addEventListener("click",function(e){var target=e.target instanceof Element?e.target:null;if(!target)return;if(parent===window)return;var a=target.closest?target.closest("a[href]"):null;if(a&&a.href&&/^https?:\/\//.test(a.href)&&a.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(a,a.href))return;var productId=extractProductId(target)||extractProductId(a);if(productId){e.preventDefault();parent.postMessage({type:"ecto-artifact-link-click",productId:productId},"*");return}e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:a.href},"*");return}var dataHref=findDataHref(target);if(dataHref&&/^https?:\/\//.test(dataHref.href)&&dataHref.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(dataHref.node,dataHref.href))return;e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:dataHref.href},"*")}},true)})();</script><script>(function(){var FOCUS_TYPE="ecto:artifact-focus-request";var CLOSE_TYPE="ecto:artifact-close-request";function focusArtifactDocument(){var body=document.body;if(!body)return;try{window.focus();}catch(e){}if(!body.hasAttribute("tabindex"))body.setAttribute("tabindex","-1");try{body.focus({preventScroll:true});}catch(e){try{body.focus();}catch(e2){}}}window.addEventListener("message",function(event){if(event.source!==window.parent)return;var data=event.data;if(!data||typeof data!=="object"||data.type!==FOCUS_TYPE)return;if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",focusArtifactDocument,{once:true});return;}focusArtifactDocument();});window.addEventListener("keydown",function(event){if(event.key!=="Escape")return;window.setTimeout(function(){if(event.defaultPrevented)return;window.parent.postMessage({type:CLOSE_TYPE},"*");},0);});})();</script>
+
+</body></html>
