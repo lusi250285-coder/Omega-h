@@ -1,8 +1,8 @@
-<html lang="en" dir="ltr"><head>
+<html lang="ar" dir="rtl"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pyramid H Language — Constructive Horizon</title>
-<meta name="description" content="Pyramid H Language — constructive framework for studying prime bridges (n-d, n+d) without actual infinity.">
+<title>Pyramid H Language — v4</title>
+<meta name="description" content="Pyramid H Language v4 — constructive horizon with separated chain/horizon, BigInt lab, sieve-first search, and calibrated Λ.">
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -14,6 +14,7 @@ body{font-family:"Inter",system-ui,sans-serif;background:#090d14;color:#e6edf3;m
 .btn-green{background:linear-gradient(180deg,#34a853 0%,#25853f 100%);box-shadow:0 6px 18px rgba(52,168,83,.28)}
 .btn-blue{background:linear-gradient(180deg,#2b82f6 0%,#1d64c9 100%);box-shadow:0 6px 18px rgba(43,130,246,.26)}
 .btn-amber{background:linear-gradient(180deg,#d97706 0%,#b45309 100%);box-shadow:0 6px 18px rgba(217,119,6,.24)}
+.btn-slate{background:linear-gradient(180deg,#334155 0%,#1e293b 100%);border:1px solid rgba(148,163,184,.25)}
 </style>
 </head>
 <body class="antialiased">
@@ -24,14 +25,16 @@ body{font-family:"Inter",system-ui,sans-serif;background:#090d14;color:#e6edf3;m
 <script type="text/babel">
 const {useState,useEffect,useMemo,useRef,useCallback}=React;
 const STORAGE_KEYS={
-  HORIZON:"pyramid_h_lang_horizon_v2",
-  HISTORY:"pyramid_h_lang_history_v2",
-  LANG:"pyramid_h_lang_locale_v2",
-  SANDBOX:"pyramid_h_lang_sandbox_v2"
+  HORIZON:"pyramid_h_lang_horizon_v4",
+  CHAIN:"pyramid_h_lang_chain_v4",
+  HISTORY:"pyramid_h_lang_history_v4",
+  LANG:"pyramid_h_lang_locale_v4",
+  SANDBOX:"pyramid_h_lang_sandbox_v4"
 };
 const EULER_GAMMA=0.5772156649015329;
 const E_GAMMA=Math.exp(EULER_GAMMA);
 const C2_TWIN=0.6601618158468696;
+const MAX_UINT64=18446744073709551615n;
 const SMALL=[2n,3n,5n,7n,11n,13n,17n,19n,23n,29n,31n,37n,41n,43n,47n];
 const ODD_SMALL=[3n,5n,7n,11n,13n,17n,19n,23n,29n,31n,37n,41n,43n,47n,53n,59n,61n,67n,71n,73n,79n,83n,89n,97n];
 const BASES=[2n,325n,9375n,28178n,450775n,9780504n,1795265022n];
@@ -39,6 +42,7 @@ const BASES=[2n,325n,9375n,28178n,450775n,9780504n,1795265022n];
 function safeLoad(k,f){try{const r=localStorage.getItem(k);return r===null?f:JSON.parse(r)}catch(e){return f}}
 function safeSave(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function modPow(b,e,m){let r=1n;let bb=((b%m)+m)%m;let ee=e;while(ee>0n){if(ee&1n)r=(r*bb)%m;bb=(bb*bb)%m;ee>>=1n}return r}
+function isDeterministicPrimeRange(n){return typeof n==="bigint"&&n<=MAX_UINT64}
 function isPrimeBigInt(n){
   if(typeof n!=="bigint"||n<2n)return false;
   for(const p of SMALL){if(n===p)return true;if(n%p===0n)return false}
@@ -55,6 +59,20 @@ function isPrimeBigInt(n){
   }
   return true;
 }
+function sievePrimes(limit){
+  const arr=new Uint8Array(limit+1);
+  const primes=[];
+  for(let i=2;i<=limit;i++){
+    if(!arr[i]){
+      primes.push(i);
+      if(i*i<=limit){for(let j=i*i;j<=limit;j+=i)arr[j]=1}
+    }
+  }
+  return primes;
+}
+const SIEVE_B_CAP=10000;
+const SIEVE_PRIMES=sievePrimes(SIEVE_B_CAP);
+
 function parseApex(v){
   try{
     const c=String(v??"").trim().replace(/[\s_,]/g,"");
@@ -74,291 +92,391 @@ function computeClimate(n){
   const lnN=approxLnBigInt(n);
   const factors=ODD_SMALL.filter(p=>n%p===0n).map(p=>Number(p));
   const mult=factors.reduce((acc,p)=>acc*(p/(p-1)),1);
-  const baseProb=1/Math.max(1,lnN);
-  const expectedBridgeProb=Math.min(1,(baseProb*mult)**2);
   const expectedDStar=(1/(2*C2_TWIN))*(lnN*lnN)/Math.max(0.25,mult);
-  return {lnN,factors,mult,expectedBridgeProb,expectedDStar};
-}
-function getSpan(n,customSpan){
-  if(customSpan&&customSpan>0)return customSpan;
-  const max=n-2n;
-  if(max<=0n)return 0;
-  if(n<=2000000n){const half=Number(n/2n);return Math.min(Number(max),Math.max(120,Math.min(25000,half)))}
-  return 12000;
+  return {lnN,factors,mult,expectedDStar};
 }
 function parityStepInfo(n){
   const isEven=(n&1n)===0n;
-  return {isEven,start:isEven?1:2,step:2};
+  return {isEven,modeLabel:isEven?"odd d":"even d",start:isEven?1n:2n,step:2n};
 }
-function findBridges(n,customSpan=0){
-  const span=getSpan(n,customSpan);
-  const {start,step}=parityStepInfo(n);
-  const f=[];
-  let leftOnly=0,rightOnly=0,bothFail=0,tested=0;
-  let firstDStar=null;
-  for(let d=start;d<=span;d+=step){
-    const bd=BigInt(d);
-    if(n<=bd)break;
-    tested++;
-    const lp=isPrimeBigInt(n-bd);
-    const rp=isPrimeBigInt(n+bd);
-    if(lp&&rp){
-      f.push({d,left:(n-bd).toString(),right:(n+bd).toString()});
-      if(firstDStar===null)firstDStar=d;
-    }else if(lp){leftOnly++}
-    else if(rp){rightOnly++}
-    else{bothFail++}
+function passesSieve(n,dBig,sieveLimit){
+  const left=n-dBig;
+  const right=n+dBig;
+  if(left<2n||right<2n)return false;
+  for(let i=0;i<SIEVE_PRIMES.length;i++){
+    const p=SIEVE_PRIMES[i];
+    if(p>sieveLimit)break;
+    const pb=BigInt(p);
+    if(left===pb||right===pb)continue;
+    if(left%pb===0n||right%pb===0n)return false;
   }
-  const lnN=approxLnBigInt(n);
-  const mertens=Math.pow((E_GAMMA*Math.log(997))/Math.max(1,lnN),2);
-  const obsRate=tested>0?f.length/tested:0;
-  const lambda=mertens>0?obsRate/mertens:0;
+  return true;
+}
+function computeCalibratedLambda(n,cCount,sieveLimit){
+  const lnN=Math.max(1,approxLnBigInt(n));
+  const factor=Math.pow((E_GAMMA*Math.log(Math.max(3,sieveLimit)))/lnN,2);
+  return (cCount*factor).toFixed(4);
+}
+function runBatchSync(n,maxSteps,sieveLimit){
+  const {start,step,modeLabel}=parityStepInfo(n);
+  const bridges=[];
+  let leftOnly=0,rightOnly=0,bothFail=0,sieveRejected=0,tested=0,cSurvivors=0,firstDStar=null;
+  let d=start;
+  for(let i=0;i<maxSteps;i++,d+=step){
+    if(n<=d)break;
+    tested++;
+    if(!passesSieve(n,d,sieveLimit)){
+      sieveRejected++;
+      bothFail++;
+      continue;
+    }
+    cSurvivors++;
+    const lp=isPrimeBigInt(n-d);
+    const rp=isPrimeBigInt(n+d);
+    if(lp&&rp){
+      bridges.push({d:d.toString(),left:(n-d).toString(),right:(n+d).toString()});
+      if(firstDStar===null)firstDStar=d.toString();
+    }else if(lp)leftOnly++;
+    else if(rp)rightOnly++;
+    else bothFail++;
+  }
+  const qObs=tested>0?(cSurvivors/tested):0;
+  const pPrime=tested>0?(bridges.length/tested):0;
+  const lambda=computeCalibratedLambda(n,cSurvivors,sieveLimit);
   return {
-    span,tested,bridges:f,firstDStar,
-    survivors:{bridge:f.length,leftOnly,rightOnly,bothFail},
-    pct:tested>0?((f.length/tested)*100).toFixed(2):"0.00",
-    lambda:lambda.toFixed(3)
+    tested,bridges,firstDStar,cSurvivors,sieveRejected,sieveLimit,modeLabel,
+    survivors:{bridge:bridges.length,leftOnly,rightOnly,bothFail},
+    qObsPct:(qObs*100).toFixed(2),
+    pct:(pPrime*100).toFixed(2),
+    density:pPrime,
+    lambda,
+    deterministic:isDeterministicPrimeRange(n)
   };
 }
-function computeGrowth(h){
-  const cap=5000000n;
-  const eff=h>cap?cap:h;
-  const anchors=[10n,50n,100n,250n,500n,1000n,2500n,5000n,10000n,50000n,100000n,500000n,1000000n].filter(v=>v>=3n&&v<eff);
-  if(!anchors.some(v=>v===eff)&&eff>=3n)anchors.push(eff);
-  return anchors.map(a=>{
-    const span=Math.min(600,Math.max(25,Number(a/4n)));
-    const r=findBridges(a,span);
-    return {apexStr:a.toString(),count:r.bridges.length,span:r.tested,pct:Number(r.pct),isHorizon:a===h};
-  });
-}
 
-const TEXT={
-  en:{
-    langBtn:"العربية",title1:"Pyramid H",title2:"Language",
-    leadBold:"Pyramid H Language:",leadRest:" Constructive horizon — every apex generates the next without actual infinity.",
-    inputLabel:"Enter Pyramid Apex (n):",runBtn:"Run Simulation",stopBtn:"Stop",runningBtn:"Running...",
-    unboundedLabel:"Find first d* (unbounded)",spanLabel:"Span d max",
-    statusDone:"Done successfully",statusStopped:"Stopped · partial results kept",
-    statusHorizon:"Done · Horizon H Updated",statusInvalid:"Please enter a valid integer n ≥ 3.",
-    exportCsv:"Export Bridges (CSV)",growthHeading:"Bridge Growth vs Pyramid Apex",cardsHeading:"Interactive Modules",
-    horizonTitle:"Horizon H Registry",horizonSub:"Recorded max apex without infinity",
-    bridgesTitle:"Prime Bridges & Survivors",bridgesSub:"Pairs (n - d, n + d), Λ & 4-way split",
-    labTitle:"Open Pyramid Lab",labSub:"Custom rules & experiments on H",
-    compareTitle:"Even vs Odd — Compare",compareSub:"Compare n and n+1 side by side",
-    horizonCurrent:"Recorded Horizon H",horizonExpansions:"Total H Expansions",horizonHistory:"Recorded Apexes in H",
-    noHistory:"No recorded apexes yet.",sandboxDesc:"Run custom expressions using H (recorded horizon) and N (current apex).",
-    sandboxFormula:"Formula (H, N)",sandboxRun:"Evaluate",sandboxResult:"Output",
-    sandboxErr:"Invalid expression. Use numbers, H, N, +, -, *, /, %, ( ).",
-    colApex:"Apex (n)",colBridges:"Bridges",colDensity:"Density (%)",shareBtn:"Share Site",
-    oldSite:"See first site: Omega-h — Full calculation up to 10M",
-    n3note:"n = 3 is the only apex with no bridge. Constructive rule: H → H+1.",
-    compareBtn:"Compare n vs n+1",winnerLabel:"Winner:"
-  },
-  ar:{
-    langBtn:"English",title1:"Pyramid H",title2:"Language",
-    leadBold:"Pyramid H Language:",leadRest:" أفق إنشائي — كل قمة تولّد اللي بعدها بلا ما لا نهاية فعلية.",
-    inputLabel:"أدخل قمة الهرم (n):",runBtn:"تشغيل المحاكاة",stopBtn:"إيقاف",runningBtn:"جاري الحساب...",
-    unboundedLabel:"ابحث عن أول جسر d* (بلا سقف)",spanLabel:"سقف d",
-    statusDone:"تم الحساب بنجاح",statusStopped:"تم الإيقاف · النتائج الجزئية محفوظة",
-    statusHorizon:"تم الحساب بنجاح · تم تسجيل قمة جديدة في H",statusInvalid:"أدخل عدداً صحيحاً موجباً أكبر من أو يساوي 3.",
-    exportCsv:"تصدير الجسور (CSV)",growthHeading:"نمو الجسور مقابل قمة الهرم",cardsHeading:"الخانات التفاعلية",
-    horizonTitle:"سجل الأفق H",horizonSub:"أكبر قمة مسجلة بدون ما لا نهاية",
-    bridgesTitle:"الجسور الأولية والناجون",bridgesSub:"أزواج (n - d, n + d) و Λ وتصنيف 4",
-    labTitle:"مختبر الهرم المفتوح",labSub:"تجارب وقواعد حرة مبنية على H",
-    compareTitle:"زوجي ضد فردي — مقارنة",compareSub:"قارن n و n+1 حدا بعض",
-    horizonCurrent:"الأفق المسجل الحالي H",horizonExpansions:"مرات توسيع H",horizonHistory:"القمم المسجلة في لغة H",
-    noHistory:"لا توجد قمم مسجلة بعد.",sandboxDesc:"جرّب صيغاً باستعمال H (الأفق المسجل) و N (القمة الحالية).",
-    sandboxFormula:"الصيغة (H, N)",sandboxRun:"تشغيل",sandboxResult:"النتيجة",
-    sandboxErr:"صيغة غير صالحة. استعمل الأرقام و H و N و (+ - * / %).",
-    colApex:"القمة (n)",colBridges:"الجسور",colDensity:"الكثافة (%)",shareBtn:"مشاركة الموقع",
-    oldSite:"شوف الموقع الأول: Omega-h — الحساب الكامل حتى 10M",
-    n3note:"n=3 هي القمة الوحيدة بلا جسر. القاعدة الإنشائية: H → H+1.",
-    compareBtn:"قارن n ضد n+1",winnerLabel:"الرابح:"
-  }
-};
-
-function safeEval(expr,h,n){
+function evalBigIntFormula(expr,hBig,nBig){
   const c=String(expr??"").trim();
-  if(!c||!/^[0-9+\-*/%().\sHN]+$/i.test(c))throw new Error("INVALID");
-  const rep=c.replace(/\bH\b/gi,`(${h})`).replace(/\bN\b/gi,`(${n})`);
-  const toks=[];let i=0;
-  while(i<rep.length){
-    const ch=rep[i];
+  if(!c||!/^[0-9+\-*/%()\sHN]+$/i.test(c))throw new Error("INVALID");
+  const toks=[];
+  let i=0;
+  while(i<c.length){
+    const ch=c[i];
     if(/\s/.test(ch)){i++;continue}
-    if(/[0-9.]/.test(ch)){let num="";while(i<rep.length&&/[0-9.]/.test(rep[i]))num+=rep[i++];toks.push({t:"num",v:Number(num)});continue}
+    if(/[0-9]/.test(ch)){
+      let num="";
+      while(i<c.length&&/[0-9]/.test(c[i]))num+=c[i++];
+      toks.push({t:"num",v:BigInt(num)});
+      continue;
+    }
+    if(ch==="H"||ch==="h"){toks.push({t:"num",v:hBig});i++;continue}
+    if(ch==="N"||ch==="n"){toks.push({t:"num",v:nBig});i++;continue}
     if("+-*/%()".includes(ch)){toks.push({t:"op",v:ch});i++;continue}
     throw new Error("INVALID");
   }
   let pos=0;
-  function E(){let l=T();while(pos<toks.length&&(toks[pos].v==="+"||toks[pos].v==="-")){const o=toks[pos++].v;const r=T();l=o==="+"?l+r:l-r}return l}
-  function T(){let l=F();while(pos<toks.length&&(toks[pos].v==="*"||toks[pos].v==="/"||toks[pos].v==="%")){const o=toks[pos++].v;const r=F();if(o==="*")l*=r;else{if(r===0)throw new Error("INVALID");l=o==="/"?l/r:l%r}}return l}
-  function F(){if(pos>=toks.length)throw new Error("INVALID");const t=toks[pos];if(t.v==="+"){pos++;return F()}if(t.v==="-"){pos++;return -F()}if(t.v==="("){pos++;const v=E();if(pos>=toks.length||toks[pos].v!==")")throw new Error("INVALID");pos++;return v}if(t.t==="num"){pos++;return t.v}throw new Error("INVALID")}
-  const out=E();if(pos!==toks.length||!Number.isFinite(out))throw new Error("INVALID");return out;
+  function E(){
+    let l=T();
+    while(pos<toks.length&&(toks[pos].v==="+"||toks[pos].v==="-")){
+      const o=toks[pos++].v;
+      const r=T();
+      l=o==="+"?l+r:l-r;
+    }
+    return l;
+  }
+  function T(){
+    let l=F();
+    while(pos<toks.length&&(toks[pos].v==="*"||toks[pos].v==="/"||toks[pos].v==="%")){
+      const o=toks[pos++].v;
+      const r=F();
+      if(o==="*")l*=r;
+      else{if(r===0n)throw new Error("DIV_ZERO");l=o==="/"?l/r:l%r}
+    }
+    return l;
+  }
+  function F(){
+    if(pos>=toks.length)throw new Error("INVALID");
+    const t=toks[pos];
+    if(t.v==="+"){pos++;return F()}
+    if(t.v==="-"){pos++;return -F()}
+    if(t.v==="("){pos++;const v=E();if(pos>=toks.length||toks[pos].v!==")")throw new Error("INVALID");pos++;return v}
+    if(t.t==="num"){pos++;return t.v}
+    throw new Error("INVALID");
+  }
+  const out=E();
+  if(pos!==toks.length)throw new Error("INVALID");
+  return out;
 }
+
+const TEXT={
+  en:{
+    langBtn:"العربية",title1:"Pyramid H",title2:"Language v4",
+    leadBold:"Pyramid H Language:",leadRest:" Separated H_chain & H_horizon, sieve-first search, BigInt lab, and calibrated Λ.",
+    inputLabel:"Enter Pyramid Apex (n):",runBtn:"Run Simulation",stopBtn:"Stop & Save",runningBtn:"Running...",
+    stepNextBtn:"H_chain → +1",unboundedLabel:"Unbounded d* (BigInt)",spanLabel:"Steps T",sieveLabel:"Sieve B",
+    statusDone:"Done successfully",statusStopped:"Stopped · partial results saved",
+    statusHorizon:"Done · Horizon Registry Updated",statusConstructed:"Constructed H_chain → +1",
+    statusInvalid:"Please enter a valid integer n ≥ 3.",exportCsv:"Export Bridges (CSV)",
+    cardsHeading:"Interactive Modules",horizonTitle:"Horizon & Chain Registry",horizonSub:"H_horizon vs independent H_chain",
+    bridgesTitle:"Bridges, Λ & Survivors",bridgesSub:"T, sieve c, q_obs, P_prime & 4-way split",
+    labTitle:"Open Pyramid Lab",labSub:"Exact BigInt formulas on H & N",
+    compareTitle:"n vs n+1 — Density Compare",compareSub:"Compare P(n)=B(n)/T(n) fairly",
+    n3note:"n = 3 has no bridge within the current search bound (test tool, not a universal proof).",
+    compareBtn:"Compare n vs n+1",winnerLabel:"Higher P(n):",shareBtn:"Share Site",
+    oldSite:"See first site: Omega-h — Full calculation up to 10M",
+    detBadge:"Deterministic (< 2⁶⁴)",probBadge:"Probabilistic MR-7 (> 2⁶⁴)"
+  },
+  ar:{
+    langBtn:"English",title1:"Pyramid H",title2:"Language v4",
+    leadBold:"Pyramid H Language:",leadRest:" فصل H_chain عن H_horizon، غربلة مسبقة، مختبر BigInt دقيق، ومعايرة Λ.",
+    inputLabel:"أدخل قمة الهرم (n):",runBtn:"تشغيل المحاكاة",stopBtn:"إيقاف وحفظ",runningBtn:"جاري الحساب...",
+    stepNextBtn:"H_chain → +1",unboundedLabel:"بحث d* بلا سقف (BigInt)",spanLabel:"الخطوات T",sieveLabel:"غربلة B",
+    statusDone:"تم الحساب بنجاح",statusStopped:"تم الإيقاف · النتائج الجزئية محفوظة",
+    statusHorizon:"تم الحساب · تم تحديث سجل الأفق",statusConstructed:"تم التوليد الإنشائي H_chain → +1",
+    statusInvalid:"أدخل عدداً صحيحاً أكبر من أو يساوي 3.",exportCsv:"تصدير الجسور (CSV)",
+    cardsHeading:"الخانات التفاعلية",horizonTitle:"سجل الأفق والسلسلة",horizonSub:"H_horizon مقابل H_chain المستقلة",
+    bridgesTitle:"الجسور و Λ والناجون",bridgesSub:"T، غربلة c، q_obs، P_prime وتصنيف 4",
+    labTitle:"مختبر الهرم المفتوح",labSub:"صيغ BigInt دقيقة على H و N",
+    compareTitle:"مقارنة الكثافة n ضد n+1",compareSub:"مقارنة P(n)=B(n)/T(n) بعدالة",
+    n3note:"القمة n=3 لا تحتوي على جسر ضمن مجال البحث الحالي (أداة اختبار وليست برهاناً عاماً).",
+    compareBtn:"قارن n ضد n+1",winnerLabel:"الأعلى كثافة P(n):",shareBtn:"مشاركة الموقع",
+    oldSite:"شوف الموقع الأول: Omega-h — الحساب الكامل حتى 10M",
+    detBadge:"حتمي (< 2⁶⁴)",probBadge:"احتمالي MR-7 (> 2⁶⁴)"
+  }
+};
 
 function App(){
   const [lang,setLang]=useState(()=>safeLoad(STORAGE_KEYS.LANG,"ar")==="en"?"en":"ar");
   const t=TEXT[lang];
   const [horizonStr,setHorizonStr]=useState(()=>{const s=safeLoad(STORAGE_KEYS.HORIZON,"1000000");return parseApex(s)?String(s):"1000000"});
+  const [chainStr,setChainStr]=useState(()=>{const s=safeLoad(STORAGE_KEYS.CHAIN,"1000000");return parseApex(s)?String(s):"1000000"});
   const [historyList,setHistoryList]=useState(()=>{const s=safeLoad(STORAGE_KEYS.HISTORY,["1000000"]);return Array.isArray(s)&&s.length?s:["1000000"]});
+  const [chainList,setChainList]=useState(()=>{const s=safeLoad(STORAGE_KEYS.CHAIN,null);return s?[String(s)]:["1000000"]});
   const [apexInput,setApexInput]=useState(()=>{const s=safeLoad(STORAGE_KEYS.HORIZON,"1000000");return parseApex(s)?String(s):"1000000"});
   const [unboundedDStar,setUnboundedDStar]=useState(false);
-  const [customSpan,setCustomSpan]=useState("12000");
+  const [maxStepsInput,setMaxStepsInput]=useState("4000");
+  const [sieveBInput,setSieveBInput]=useState("5000");
   const [activeTab,setActiveTab]=useState("bridges");
   const [progress,setProgress]=useState(100);
   const [isRunning,setIsRunning]=useState(false);
   const [statusText,setStatusText]=useState(TEXT.ar.statusDone);
   const [errorText,setErrorText]=useState("");
+
   const [simResult,setSimResult]=useState(()=>{
     const a=parseApex(safeLoad(STORAGE_KEYS.HORIZON,"1000000"))||1000000n;
-    const r=findBridges(a);
-    return {apexStr:a.toString(),count:r.bridges.length,tested:r.tested,pct:r.pct,lambda:r.lambda,firstDStar:r.firstDStar,survivors:r.survivors,bridges:r.bridges};
+    const r=runBatchSync(a,4000,5000);
+    return {apexStr:a.toString(),count:r.bridges.length,...r};
   });
   const [compareResult,setCompareResult]=useState(null);
   const [sandboxFormula,setSandboxFormula]=useState(()=>safeLoad(STORAGE_KEYS.SANDBOX,"(H % 97) + (N % 19)"));
   const [sandboxOut,setSandboxOut]=useState(null);
   const [sandboxErr,setSandboxErr]=useState("");
   const [shareMsg,setShareMsg]=useState("");
-  const cancelRef=useRef(false);
+
+  const runIdRef=useRef(0);
+  const stopRef=useRef(false);
+  const finishedRef=useRef(false);
+  const liveStateRef=useRef(null);
 
   useEffect(()=>{document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";safeSave(STORAGE_KEYS.LANG,lang)},[lang]);
   useEffect(()=>safeSave(STORAGE_KEYS.HORIZON,horizonStr),[horizonStr]);
+  useEffect(()=>safeSave(STORAGE_KEYS.CHAIN,chainStr),[chainStr]);
   useEffect(()=>safeSave(STORAGE_KEYS.HISTORY,historyList),[historyList]);
   useEffect(()=>safeSave(STORAGE_KEYS.SANDBOX,sandboxFormula),[sandboxFormula]);
 
   const horizonBigInt=useMemo(()=>parseApex(horizonStr)||1000000n,[horizonStr]);
-  const parsedApexPreview=useMemo(()=>parseApex(apexInput)||horizonBigInt,[apexInput,horizonBigInt]);
-  const climate=useMemo(()=>computeClimate(parsedApexPreview),[parsedApexPreview]);
-  const growthSeries=useMemo(()=>computeGrowth(horizonBigInt),[horizonBigInt]);
-  const maxPct=useMemo(()=>Math.max(1,...growthSeries.map(x=>x.pct)),[growthSeries]);
+  const chainBigInt=useMemo(()=>parseApex(chainStr)||1000000n,[chainStr]);
+  const previewApex=useMemo(()=>parseApex(apexInput)||horizonBigInt,[apexInput,horizonBigInt]);
+  const climate=useMemo(()=>computeClimate(previewApex),[previewApex]);
+  const isDetPreview=isDeterministicPrimeRange(previewApex);
 
-  const stopSimulation=useCallback(()=>{cancelRef.current=true;setIsRunning(false);setStatusText(t.statusStopped)},[t]);
+  const commitResults=useCallback((runId,stopped,updatedHorizon,statusOverride)=>{
+    if(runId!==runIdRef.current||finishedRef.current)return;
+    finishedRef.current=true;
+    const st=liveStateRef.current;
+    if(!st)return;
+    const qObs=st.tested>0?(st.cSurvivors/st.tested):0;
+    const pPrime=st.tested>0?(st.bridges.length/st.tested):0;
+    const lambda=computeCalibratedLambda(st.n,st.cSurvivors,st.sieveB);
+    setSimResult({
+      apexStr:st.n.toString(),
+      count:st.bridges.length,
+      tested:st.tested,
+      bridges:st.bridges,
+      firstDStar:st.firstDStar,
+      cSurvivors:st.cSurvivors,
+      sieveRejected:st.sieveRejected,
+      sieveLimit:st.sieveB,
+      modeLabel:st.modeLabel,
+      survivors:{bridge:st.bridges.length,leftOnly:st.leftOnly,rightOnly:st.rightOnly,bothFail:st.bothFail},
+      qObsPct:(qObs*100).toFixed(2),
+      pct:(pPrime*100).toFixed(2),
+      density:pPrime,
+      lambda,
+      deterministic:isDeterministicPrimeRange(st.n)
+    });
+    setIsRunning(false);
+    setProgress(stopped?Math.max(5,progress):100);
+    if(statusOverride)setStatusText(statusOverride);
+    else if(stopped)setStatusText(t.statusStopped);
+    else setStatusText(updatedHorizon?t.statusHorizon:t.statusDone);
+  },[progress,t]);
+
+  const stopSimulation=useCallback(()=>{
+    stopRef.current=true;
+    commitResults(runIdRef.current,true,false,t.statusStopped);
+  },[commitResults,t]);
 
   const runSimulation=useCallback((e)=>{
     if(e)e.preventDefault();
+    if(isRunning)return;
     const parsed=parseApex(apexInput);
     if(!parsed){setErrorText(t.statusInvalid);return}
     setErrorText("");
+    const runId=++runIdRef.current;
+    stopRef.current=false;
+    finishedRef.current=false;
     setIsRunning(true);
     setProgress(2);
-    cancelRef.current=false;
 
-    let updated=false;
     const ns=parsed.toString();
-    if(parsed>=horizonBigInt){
+    let updatedHorizon=false;
+    if(parsed>horizonBigInt){
       setHorizonStr(ns);
-      setHistoryList(p=>p.includes(ns)?p:[ns,...p].slice(0,20));
-      updated=true;
+      setHistoryList(p=>p.includes(ns)?p:[ns,...p].slice(0,25));
+      updatedHorizon=true;
     }else{
-      setHistoryList(p=>p.includes(ns)?p:[...p,ns].slice(-20));
+      setHistoryList(p=>p.includes(ns)?p:[...p,ns].slice(-25));
     }
 
-    const {start,step}=parityStepInfo(parsed);
-    const spanNum=Math.max(10,Number(customSpan)||12000);
-    const total=unboundedDStar?1000000000:getSpan(parsed,spanNum);
-    const found=[];
-    let leftOnly=0,rightOnly=0,bothFail=0,tested=0;
-    let firstDStar=null;
-    let cur=start;
-    const chunk=350;
+    const sieveB=Math.max(100,Math.min(SIEVE_B_CAP,Number(sieveBInput)||5000));
+    const maxSteps=Math.max(50,Number(maxStepsInput)||4000);
+    const {start,step,modeLabel}=parityStepInfo(parsed);
 
-    function finish(stopped){
-      const lnN=approxLnBigInt(parsed);
-      const mertens=Math.pow((E_GAMMA*Math.log(997))/Math.max(1,lnN),2);
-      const obsRate=tested>0?found.length/tested:0;
-      const lambda=mertens>0?(obsRate/mertens).toFixed(3):"0.000";
-      setSimResult({
-        apexStr:ns,count:found.length,tested,
-        pct:tested>0?((found.length/tested)*100).toFixed(2):"0.00",
-        lambda,firstDStar,
-        survivors:{bridge:found.length,leftOnly,rightOnly,bothFail},
-        bridges:found
-      });
-      setIsRunning(false);
-      setProgress(100);
-      if(!stopped)setStatusText(updated?t.statusHorizon:t.statusDone);
-    }
+    liveStateRef.current={
+      n:parsed,cur:start,step,modeLabel,sieveB,
+      tested:0,cSurvivors:0,sieveRejected:0,leftOnly:0,rightOnly:0,bothFail:0,
+      firstDStar:null,bridges:[]
+    };
 
+    const chunk=250;
     function stepLoop(){
-      if(cancelRef.current)return;
-      for(let i=0;i<chunk&&cur<=total;i++,cur+=step){
-        const bd=BigInt(cur);
-        if(parsed<=bd){cur=total+1;break}
-        tested++;
-        const lp=isPrimeBigInt(parsed-bd);
-        const rp=isPrimeBigInt(parsed+bd);
+      if(runId!==runIdRef.current||stopRef.current||finishedRef.current)return;
+      const st=liveStateRef.current;
+      let hitDone=false;
+      for(let i=0;i<chunk;i++){
+        if(!unboundedDStar&&st.tested>=maxSteps){hitDone=true;break}
+        if(parsed<=st.cur){hitDone=true;break}
+        st.tested++;
+        if(!passesSieve(parsed,st.cur,sieveB)){
+          st.sieveRejected++;
+          st.bothFail++;
+          st.cur+=st.step;
+          continue;
+        }
+        st.cSurvivors++;
+        const lp=isPrimeBigInt(parsed-st.cur);
+        const rp=isPrimeBigInt(parsed+st.cur);
         if(lp&&rp){
-          found.push({d:cur,left:(parsed-bd).toString(),right:(parsed+bd).toString()});
-          if(firstDStar===null){
-            firstDStar=cur;
-            if(unboundedDStar){cur=total+1;break}
+          st.bridges.push({d:st.cur.toString(),left:(parsed-st.cur).toString(),right:(parsed+st.cur).toString()});
+          if(st.firstDStar===null){
+            st.firstDStar=st.cur.toString();
+            if(unboundedDStar){hitDone=true;break}
           }
-        }else if(lp){leftOnly++}
-        else if(rp){rightOnly++}
-        else{bothFail++}
+        }else if(lp)st.leftOnly++;
+        else if(rp)st.rightOnly++;
+        else st.bothFail++;
+        st.cur+=st.step;
       }
       if(unboundedDStar){
-        setProgress(firstDStar!==null?100:Math.min(95,Math.round(Math.log10(tested+10)*18)));
+        setProgress(st.firstDStar!==null?100:Math.min(95,Math.round(Math.log10(st.tested+10)*18)));
       }else{
-        setProgress(total>0?Math.min(100,Math.round((cur/total)*100)):100);
+        setProgress(Math.min(100,Math.round((st.tested/maxSteps)*100)));
       }
-      if(cur<=total&&!cancelRef.current){
+      if(hitDone){
+        commitResults(runId,false,updatedHorizon);
+      }else{
         window.requestAnimationFrame(stepLoop);
-      }else if(!cancelRef.current){
-        finish(false);
       }
     }
     window.requestAnimationFrame(stepLoop);
-  },[apexInput,horizonBigInt,customSpan,unboundedDStar,t]);
+  },[isRunning,apexInput,horizonBigInt,maxStepsInput,sieveBInput,unboundedDStar,commitResults,t]);
+
+  const constructNextChainApex=useCallback(()=>{
+    if(isRunning)return;
+    const next=chainBigInt+1n;
+    const nextStr=next.toString();
+    setChainStr(nextStr);
+    setChainList(p=>[nextStr,...p].slice(0,20));
+    setApexInput(nextStr);
+    if(next>horizonBigInt){
+      setHorizonStr(nextStr);
+      setHistoryList(p=>p.includes(nextStr)?p:[nextStr,...p].slice(0,25));
+    }
+    const sieveB=Math.max(100,Math.min(SIEVE_B_CAP,Number(sieveBInput)||5000));
+    const maxSteps=Math.max(50,Math.min(4000,Number(maxStepsInput)||4000));
+    const r=runBatchSync(next,maxSteps,sieveB);
+    setSimResult({apexStr:nextStr,count:r.bridges.length,...r});
+    setStatusText(`${t.statusConstructed} (${nextStr})`);
+    setActiveTab("bridges");
+  },[isRunning,chainBigInt,horizonBigInt,sieveBInput,maxStepsInput,t]);
+
+  function handleCompare(){
+    if(isRunning)return;
+    const n=parseApex(apexInput);
+    if(!n){setErrorText(t.statusInvalid);return}
+    const n2=n+1n;
+    const sieveB=Math.max(100,Math.min(SIEVE_B_CAP,Number(sieveBInput)||5000));
+    const steps=Math.max(100,Math.min(4000,Number(maxStepsInput)||4000));
+    const r1=runBatchSync(n,steps,sieveB);
+    const r2=runBatchSync(n2,steps,sieveB);
+    const winner=r1.density===r2.density?"=":r1.density>r2.density?n.toString():n2.toString();
+    setCompareResult({
+      n1:n.toString(),c1:r1.bridges.length,t1:r1.tested,p1:r1.pct,q1:r1.qObsPct,l1:r1.lambda,m1:r1.modeLabel,
+      n2:n2.toString(),c2:r2.bridges.length,t2:r2.tested,p2:r2.pct,q2:r2.qObsPct,l2:r2.lambda,m2:r2.modeLabel,
+      winner
+    });
+    setActiveTab("compare");
+  }
 
   function handleExport(){
-    const h="d,left_prime,right_prime,apex\n";
-    const rows=simResult.bridges.map(b=>`${b.d},${b.left},${b.right},${simResult.apexStr}`).join("\n");
+    const h="d,left_prime,right_prime,apex,T,c_sieve,q_obs_pct,P_prime_pct,mode\n";
+    const rows=simResult.bridges.map(b=>`${b.d},${b.left},${b.right},${simResult.apexStr},${simResult.tested},${simResult.cSurvivors},${simResult.qObsPct},${simResult.pct},${simResult.deterministic?"deterministic":"probabilistic_mr7"}`).join("\n");
     const blob=new Blob([h+rows],{type:"text/csv"});
     const url=URL.createObjectURL(blob);
-    const a=document.createElement("a");a.href=url;a.download=`pyramid_H_${simResult.apexStr}_bridges.csv`;
+    const a=document.createElement("a");a.href=url;a.download=`pyramid_H_v4_${simResult.apexStr}.csv`;
     document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
   }
   function handleSandbox(e){
     e.preventDefault();setSandboxErr("");
     try{
-      const cap=1000000000000n;
-      const hNum=Number(horizonBigInt>cap?cap:horizonBigInt);
-      const nBig=parseApex(simResult.apexStr)||1000000n;
-      const nNum=Number(nBig>cap?cap:nBig);
-      setSandboxOut(safeEval(sandboxFormula,hNum,nNum));
-    }catch(err){setSandboxErr(t.sandboxErr);setSandboxOut(null)}
-  }
-  function handleCompare(){
-    const n=parseApex(apexInput);
-    if(!n){setErrorText(t.statusInvalid);return}
-    const n2=n+1n;
-    const r1=findBridges(n,Math.min(4000,Number(customSpan)||4000));
-    const r2=findBridges(n2,Math.min(4000,Number(customSpan)||4000));
-    setCompareResult({
-      n1:n.toString(),c1:r1.bridges.length,p1:r1.pct,l1:r1.lambda,
-      n2:n2.toString(),c2:r2.bridges.length,p2:r2.pct,l2:r2.lambda,
-      winner:r1.bridges.length===r2.bridges.length?"=":r1.bridges.length>r2.bridges.length?n.toString():n2.toString()
-    });
-    setActiveTab("compare");
+      const nBig=parseApex(simResult.apexStr)||horizonBigInt;
+      const out=evalBigIntFormula(sandboxFormula,horizonBigInt,nBig);
+      setSandboxOut(out.toString());
+    }catch(err){
+      setSandboxErr(err.message==="DIV_ZERO"?"Division by zero":"Invalid BigInt expression");
+      setSandboxOut(null);
+    }
   }
   async function handleShare(){
     const url="https://lusi250285-coder.github.io/Omega-h/";
     try{
-      if(navigator.share){await navigator.share({title:"Pyramid H Language",text:"Pyramid H Language — constructive horizon",url})}
-      else{await navigator.clipboard.writeText(url);setShareMsg(lang==="ar"?"تم نسخ الرابط ✓":"Link copied ✓");setTimeout(()=>setShareMsg(""),2000)}
-    }catch(e){try{await navigator.clipboard.writeText(url);setShareMsg(lang==="ar"?"تم نسخ الرابط ✓":"Link copied ✓");setTimeout(()=>setShareMsg(""),2000)}catch(err){}}
+      if(navigator.share){await navigator.share({title:"Pyramid H Language v4",text:"Pyramid H Language v4",url})}
+      else{await navigator.clipboard.writeText(url);setShareMsg("✓");setTimeout(()=>setShareMsg(""),2000)}
+    }catch(e){}
   }
 
   return (
     <div className="min-h-screen w-full px-4 py-7 sm:py-10 flex justify-center items-start">
       <main className="app-shell w-full max-w-md rounded-3xl p-5 sm:p-7 space-y-5">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
           <button onClick={()=>setLang(p=>p==="en"?"ar":"en")} className="px-3.5 py-1.5 rounded-lg bg-[#2ea043] text-white text-xs font-bold">{t.langBtn}</button>
-          <span className="font-mono-code text-[11px] text-slate-400 bg-slate-900/80 border border-slate-700/60 px-2.5 py-1 rounded-full">H = {horizonStr}</span>
+          <span className={`text-[10px] font-mono-code px-2 py-1 rounded-full border ${isDetPreview?"text-emerald-300 border-emerald-500/30 bg-emerald-500/10":"text-amber-300 border-amber-500/30 bg-amber-500/10"}`}>
+            {isDetPreview?t.detBadge:t.probBadge}
+          </span>
+          <span className="font-mono-code text-[11px] text-slate-400 bg-slate-900/80 border border-slate-700/60 px-2.5 py-1 rounded-full">H={horizonStr}</span>
         </div>
 
-        <div className="text-center space-y-2.5 pt-1">
+        <div className="text-center space-y-2 pt-1">
           <h1 className="text-3xl sm:text-4xl font-extrabold text-[#4da3ff] leading-tight">{t.title1}<br/>{t.title2}</h1>
           <p className="text-sm text-slate-300/90 max-w-xs mx-auto"><strong className="text-white">{t.leadBold}</strong>{t.leadRest}</p>
           <p className="text-[11px] text-amber-300/90 bg-amber-400/10 border border-amber-400/20 rounded-xl px-3 py-2 max-w-xs mx-auto">{t.n3note}</p>
@@ -367,7 +485,7 @@ function App(){
         <form onSubmit={runSimulation} className="space-y-3.5">
           <div className="text-center space-y-2">
             <label className="block text-sm text-slate-200">{t.inputLabel}</label>
-            <input dir="ltr" value={apexInput} onChange={e=>setApexInput(e.target.value)} placeholder="1000000000000000000" maxLength={400} className="w-full max-w-[260px] mx-auto block text-center font-mono-code text-base font-semibold bg-[#0a0f18] text-white border border-slate-700/80 rounded-xl px-4 py-2.5 outline-none" />
+            <input dir="ltr" value={apexInput} onChange={e=>setApexInput(e.target.value)} maxLength={400} className="w-full max-w-[270px] mx-auto block text-center font-mono-code text-sm font-semibold bg-[#0a0f18] text-white border border-slate-700/80 rounded-xl px-3 py-2.5 outline-none" />
           </div>
 
           <div className="flex justify-center gap-1.5 flex-wrap" dir="ltr">
@@ -378,32 +496,37 @@ function App(){
           </div>
 
           <div className="terminal-box rounded-xl p-3 space-y-2 text-xs">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <label className="flex items-center gap-2 text-slate-200 cursor-pointer">
-                <input type="checkbox" checked={unboundedDStar} onChange={e=>setUnboundedDStar(e.target.checked)} className="rounded" />
+                <input type="checkbox" checked={unboundedDStar} onChange={e=>setUnboundedDStar(e.target.checked)} disabled={isRunning} className="rounded" />
                 <span>{t.unboundedLabel}</span>
               </label>
               {!unboundedDStar&&(
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   <span className="text-slate-400">{t.spanLabel}:</span>
-                  <input dir="ltr" value={customSpan} onChange={e=>setCustomSpan(e.target.value.replace(/\D/g,""))} className="w-20 font-mono-code bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-right text-white" />
+                  <input dir="ltr" value={maxStepsInput} disabled={isRunning} onChange={e=>setMaxStepsInput(e.target.value.replace(/\D/g,""))} className="w-16 font-mono-code bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-right text-white" />
                 </div>
               )}
+              <div className="flex items-center gap-2">
+                <span className="text-slate-400">{t.sieveLabel}:</span>
+                <input dir="ltr" value={sieveBInput} disabled={isRunning} onChange={e=>setSieveBInput(e.target.value.replace(/\D/g,""))} className="w-16 font-mono-code bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-right text-white" />
+              </div>
             </div>
             <div className="flex flex-wrap justify-between gap-1 text-[11px] text-slate-400 font-mono-code pt-1 border-t border-slate-800/80" dir="ltr">
               <span>ln(n)≈{climate.lnN.toFixed(1)}</span>
               <span>mult={climate.mult.toFixed(2)}×</span>
-              <span>E[d*]≈{Math.round(climate.expectedDStar).toLocaleString()}</span>
+              <span>heuristic E[d*]≈{Math.round(climate.expectedDStar).toLocaleString()}</span>
             </div>
           </div>
 
           <div className="flex justify-center gap-2 flex-wrap">
             {!isRunning?(
-              <button className="btn-green text-white font-semibold text-sm px-6 py-2.5 rounded-xl">{t.runBtn}</button>
+              <button className="btn-green text-white font-semibold text-sm px-5 py-2.5 rounded-xl">{t.runBtn}</button>
             ):(
-              <button type="button" onClick={stopSimulation} className="btn-amber text-white font-semibold text-sm px-6 py-2.5 rounded-xl">{t.stopBtn}</button>
+              <button type="button" onClick={stopSimulation} className="btn-amber text-white font-semibold text-sm px-5 py-2.5 rounded-xl">{t.stopBtn}</button>
             )}
-            <button type="button" onClick={handleCompare} className="btn-blue text-white font-semibold text-sm px-5 py-2.5 rounded-xl">{t.compareBtn}</button>
+            <button type="button" disabled={isRunning} onClick={constructNextChainApex} className="btn-slate text-white font-semibold text-sm px-4 py-2.5 rounded-xl disabled:opacity-50">{t.stepNextBtn}</button>
+            <button type="button" disabled={isRunning} onClick={handleCompare} className="btn-blue text-white font-semibold text-sm px-4 py-2.5 rounded-xl disabled:opacity-50">{t.compareBtn}</button>
           </div>
         </form>
 
@@ -414,13 +537,13 @@ function App(){
 
         {activeTab==="bridges"&&(
           <>
-            <div dir="ltr" className="terminal-box rounded-2xl p-4 font-mono-code text-xs sm:text-[13px] leading-relaxed max-h-64 overflow-y-auto space-y-2.5">
+            <div dir="ltr" className="terminal-box rounded-2xl p-4 font-mono-code text-xs leading-relaxed max-h-64 overflow-y-auto space-y-2.5">
               <div className="font-semibold border-b border-slate-800 pb-2">
-                H_{simResult.apexStr}: {simResult.count} bridges | tested={simResult.tested} | {simResult.pct}% | Λ={simResult.lambda}
+                H_{simResult.apexStr}: B={simResult.count} | T={simResult.tested} ({simResult.modeLabel}) | c={simResult.cSurvivors} (q={simResult.qObsPct}%) | P={simResult.pct}% | Λ={simResult.lambda}
               </div>
               <div className="grid grid-cols-2 gap-1.5 text-[11px] bg-slate-900/70 rounded-xl p-2 border border-slate-800">
                 <div>first d*: <span className="text-emerald-400 font-bold">{simResult.firstDStar ?? "—"}</span></div>
-                <div>bridge: <span className="text-emerald-400 font-bold">{simResult.survivors.bridge}</span></div>
+                <div>sieve rej: <span className="text-slate-300">{simResult.sieveRejected}</span></div>
                 <div>left only: <span className="text-[#4da3ff]">{simResult.survivors.leftOnly}</span></div>
                 <div>right only: <span className="text-[#4da3ff]">{simResult.survivors.rightOnly}</span></div>
               </div>
@@ -433,72 +556,52 @@ function App(){
         )}
 
         {activeTab==="compare"&&compareResult&&(
-          <div className="terminal-box rounded-2xl p-4 space-y-3 text-sm">
-            <div className="flex justify-between"><span>n = {compareResult.n1}</span><span className="font-mono-code text-emerald-400 font-bold">{compareResult.c1} · {compareResult.p1}% · Λ={compareResult.l1}</span></div>
-            <div className="flex justify-between"><span>n = {compareResult.n2}</span><span className="font-mono-code text-[#4da3ff] font-bold">{compareResult.c2} · {compareResult.p2}% · Λ={compareResult.l2}</span></div>
-            <div className="text-center text-xs text-amber-300">{t.winnerLabel} {compareResult.winner}</div>
+          <div className="terminal-box rounded-2xl p-4 space-y-2.5 text-xs font-mono-code" dir="ltr">
+            <div className="flex justify-between"><span>n={compareResult.n1} ({compareResult.m1})</span><span className="text-emerald-400 font-bold">B={compareResult.c1}/T={compareResult.t1} · q={compareResult.q1}% · P={compareResult.p1}% · Λ={compareResult.l1}</span></div>
+            <div className="flex justify-between"><span>n={compareResult.n2} ({compareResult.m2})</span><span className="text-[#4da3ff] font-bold">B={compareResult.c2}/T={compareResult.t2} · q={compareResult.q2}% · P={compareResult.p2}% · Λ={compareResult.l2}</span></div>
+            <div className="text-center text-amber-300 pt-1">{t.winnerLabel} {compareResult.winner}</div>
           </div>
         )}
         {activeTab==="compare"&&!compareResult&&(<div className="terminal-box rounded-2xl p-4 text-xs text-slate-400 text-center">{t.compareSub}</div>)}
 
         {activeTab==="horizon"&&(
-          <div className="terminal-box rounded-2xl p-4 space-y-3 text-xs sm:text-sm">
-            <div className="flex justify-between border-b border-slate-800 pb-2"><span className="text-slate-400">{t.horizonCurrent}</span><span className="font-mono-code font-bold text-[#4da3ff]">{horizonStr}</span></div>
-            <div className="flex justify-between border-b border-slate-800 pb-2"><span className="text-slate-400">{t.horizonExpansions}</span><span className="font-mono-code text-emerald-400">{historyList.length}</span></div>
+          <div className="terminal-box rounded-2xl p-4 space-y-3 text-xs">
+            <div className="flex justify-between border-b border-slate-800 pb-2"><span className="text-slate-400">H_horizon</span><span className="font-mono-code font-bold text-[#4da3ff]">{horizonStr}</span></div>
+            <div className="flex justify-between border-b border-slate-800 pb-2"><span className="text-slate-400">H_chain</span><span className="font-mono-code font-bold text-emerald-400">{chainStr}</span></div>
             <div className="space-y-1.5">
-              <div className="text-slate-400 text-xs">{t.horizonHistory}</div>
-              {historyList.length===0?<div className="text-slate-500">{t.noHistory}</div>:(
-                <div className="flex flex-wrap gap-1.5" dir="ltr">{historyList.map(it=><button key={it} onClick={()=>{setApexInput(it);setActiveTab("bridges")}} className="font-mono-code text-xs px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-200">{it}</button>)}</div>
-              )}
+              <div className="text-slate-400">Horizon Registry</div>
+              <div className="flex flex-wrap gap-1.5" dir="ltr">{historyList.map(it=><button key={it} onClick={()=>{setApexInput(it);setActiveTab("bridges")}} className="font-mono-code text-xs px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-200">{it}</button>)}</div>
             </div>
+            {chainList.length>0&&(
+              <div className="space-y-1.5 pt-2 border-t border-slate-800">
+                <div className="text-emerald-400">Constructive Chain (H_chain → +1)</div>
+                <div className="flex flex-wrap gap-1.5" dir="ltr">{chainList.map(it=><span key={it} className="font-mono-code text-[11px] px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">{it}</span>)}</div>
+              </div>
+            )}
           </div>
         )}
 
         {activeTab==="lab"&&(
           <form onSubmit={handleSandbox} className="terminal-box rounded-2xl p-4 space-y-3">
-            <p className="text-xs text-slate-300">{t.sandboxDesc}</p>
-            <div><label className="block text-xs text-slate-400 mb-1">{t.sandboxFormula}</label><input dir="ltr" value={sandboxFormula} onChange={e=>setSandboxFormula(e.target.value)} className="w-full font-mono-code text-xs bg-slate-950 text-white border border-slate-700 rounded-xl px-3 py-2 outline-none" /></div>
-            <div className="flex justify-between gap-2"><button className="btn-green text-white text-xs font-semibold px-4 py-2 rounded-xl">{t.sandboxRun}</button>{sandboxOut!==null&&!sandboxErr&&<div dir="ltr" className="font-mono-code text-xs text-emerald-400 font-semibold">{t.sandboxResult}: {String(sandboxOut)}</div>}</div>
+            <div><label className="block text-xs text-slate-400 mb-1">Exact BigInt Formula (H, N)</label><input dir="ltr" value={sandboxFormula} onChange={e=>setSandboxFormula(e.target.value)} className="w-full font-mono-code text-xs bg-slate-950 text-white border border-slate-700 rounded-xl px-3 py-2 outline-none" /></div>
+            <div className="flex justify-between gap-2"><button className="btn-green text-white text-xs font-semibold px-4 py-2 rounded-xl">Evaluate</button>{sandboxOut!==null&&!sandboxErr&&<div dir="ltr" className="font-mono-code text-xs text-emerald-400 font-semibold break-all">{sandboxOut}</div>}</div>
             {sandboxErr&&<div className="text-xs text-rose-400">{sandboxErr}</div>}
           </form>
         )}
-
-        <section className="pt-2 space-y-3">
-          <h2 className="text-center text-lg font-bold text-[#4da3ff]">{t.growthHeading}</h2>
-          <div className="terminal-box rounded-2xl p-3.5 space-y-2.5">
-            <div className="grid grid-cols-3 text-[11px] font-semibold text-slate-400 border-b border-slate-800 pb-1.5 px-1"><span>{t.colApex}</span><span className="text-center">{t.colBridges}</span><span className="text-end">{t.colDensity}</span></div>
-            <div className="space-y-2 max-h-48 overflow-y-auto" dir="ltr">
-              {growthSeries.map(pt=>{
-                const w=Math.max(4,Math.min(100,Math.round((pt.pct/maxPct)*100)));
-                return (
-                  <button key={pt.apexStr} onClick={()=>{setApexInput(pt.apexStr);setActiveTab("bridges")}} className="w-full text-left rounded-xl bg-slate-900/70 border border-slate-800 p-2">
-                    <div className="flex justify-between text-xs font-mono-code mb-1">
-                      <span className={pt.isHorizon?"text-emerald-400 font-bold":"text-slate-200"}>{pt.apexStr} {pt.isHorizon?"(H)":""}</span>
-                      <span className="text-slate-400">{pt.count}</span>
-                      <span className="text-[#4da3ff] font-semibold">{pt.pct}%</span>
-                    </div>
-                    <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden"><div className="h-full bg-[#4da3ff] rounded-full" style={{width:`${w}%`}} /></div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </section>
 
         <section className="space-y-2.5 pt-1">
           <div className="text-xs font-semibold text-slate-400 px-1">{t.cardsHeading}</div>
           <div className="grid grid-cols-1 gap-2.5">
             <button onClick={()=>setActiveTab("bridges")} className="w-full text-start rounded-2xl p-3.5 border bg-[#0b1019] border-slate-800 flex justify-between"><div><div className="text-sm font-bold text-white">{t.bridgesTitle}</div><div className="text-xs text-slate-400">{t.bridgesSub}</div></div><span className="font-mono-code text-xs text-emerald-400 font-bold">{simResult.count}</span></button>
-            <button onClick={()=>setActiveTab("horizon")} className="w-full text-start rounded-2xl p-3.5 border bg-[#0b1019] border-slate-800 flex justify-between"><div><div className="text-sm font-bold text-white">{t.horizonTitle}</div><div className="text-xs text-slate-400">{t.horizonSub}</div></div><span className="font-mono-code text-xs text-[#4da3ff] font-bold">H={horizonStr}</span></button>
-            <button onClick={()=>setActiveTab("compare")} className="w-full text-start rounded-2xl p-3.5 border bg-[#0b1019] border-slate-800 flex justify-between"><div><div className="text-sm font-bold text-white">{t.compareTitle}</div><div className="text-xs text-slate-400">{t.compareSub}</div></div><span className="font-mono-code text-xs text-amber-400 font-bold">n vs n+1</span></button>
-            <button onClick={()=>setActiveTab("lab")} className="w-full text-start rounded-2xl p-3.5 border bg-[#0b1019] border-slate-800 flex justify-between"><div><div className="text-sm font-bold text-white">{t.labTitle}</div><div className="text-xs text-slate-400">{t.labSub}</div></div><span className="font-mono-code text-xs text-amber-400 font-bold">f(H,N)</span></button>
+            <button onClick={()=>setActiveTab("horizon")} className="w-full text-start rounded-2xl p-3.5 border bg-[#0b1019] border-slate-800 flex justify-between"><div><div className="text-sm font-bold text-white">{t.horizonTitle}</div><div className="text-xs text-slate-400">{t.horizonSub}</div></div><span className="font-mono-code text-xs text-[#4da3ff] font-bold">{historyList.length}</span></button>
+            <button onClick={()=>setActiveTab("compare")} className="w-full text-start rounded-2xl p-3.5 border bg-[#0b1019] border-slate-800 flex justify-between"><div><div className="text-sm font-bold text-white">{t.compareTitle}</div><div className="text-xs text-slate-400">{t.compareSub}</div></div><span className="font-mono-code text-xs text-amber-400 font-bold">P(n)</span></button>
+            <button onClick={()=>setActiveTab("lab")} className="w-full text-start rounded-2xl p-3.5 border bg-[#0b1019] border-slate-800 flex justify-between"><div><div className="text-sm font-bold text-white">{t.labTitle}</div><div className="text-xs text-slate-400">{t.labSub}</div></div><span className="font-mono-code text-xs text-amber-400 font-bold">BigInt</span></button>
           </div>
         </section>
 
         <div className="pt-2 space-y-2">
           <button onClick={handleShare} className="w-full btn-green text-white font-semibold text-sm py-2.5 rounded-xl">{t.shareBtn} {shareMsg}</button>
           <a href="https://lusi250285-coder.github.io/Omega-h/" target="_blank" rel="noreferrer" className="block text-center text-xs text-[#4da3ff] underline underline-offset-2 py-1">{t.oldSite}</a>
-          <p className="text-center text-[10px] text-slate-500">Pyramid H Language · Constructive · No actual infinity · Built at apex n</p>
         </div>
       </main>
     </div>
